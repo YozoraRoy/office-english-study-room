@@ -126,6 +126,70 @@ function shuffleQuestion(q) {
   }
   return { ...q, options: order.map(j => q.options[j]), answer: order.indexOf(q.answer) };
 }
+
+/* 解答後朗讀整句：data 屬性傳遞，避免句子拼進 inline onclick */
+function cleanSpeakText(text) {
+  return String(text || '')
+    .replace(/\(\d+\)\s*_{2,}/g, ' ')
+    .replace(/_{2,}/g, ' ')
+    .replace(/\s+([,.;:!?])/g, '$1')
+    .replace(/[ \t]{2,}/g, ' ')
+    .trim();
+}
+function fillBlank(text, answer, blankNo) {
+  const src = String(text || '');
+  const ans = String(answer || '');
+  if (blankNo) {
+    const numbered = new RegExp('\\(' + blankNo + '\\)\\s*_{2,}');
+    if (numbered.test(src)) return src.replace(numbered, ans);
+    let seen = 0;
+    const replaced = src.replace(/\(\d+\)\s*_{2,}|_{2,}/g, m => (++seen === blankNo ? ans : m));
+    if (seen >= blankNo) return replaced;
+  }
+  return src.replace(/\(\d+\)\s*_{2,}|_{2,}/, ans);
+}
+function blankNumberOf(q) {
+  const m = String(q && q.question || '').match(/(?:blank\s*\(?|選詞填空\s*)(\d+)/i);
+  return m ? Number(m[1]) : null;
+}
+function isFillQuestion(q) { return blankNumberOf(q) != null || /_{2,}/.test(String(q && q.question || '')); }
+function questionSpeakText(q) {
+  if (!q) return '';
+  const answer = q.options && q.answer != null ? q.options[q.answer] : '';
+  if (q.part === 6 && q.prompt) {
+    let text = q.prompt;
+    const group = allQuestions().filter(x => x.part === 6 && x.prompt === q.prompt && isFillQuestion(x))
+      .sort((a, b) => (blankNumberOf(a) || 0) - (blankNumberOf(b) || 0));
+    if (group.length) {
+      group.forEach(x => { text = fillBlank(text, x.options[x.answer], blankNumberOf(x)); });
+      return cleanSpeakText(text);
+    }
+    return cleanSpeakText(text);
+  }
+  if (q.part === 5 || q.part == null) {
+    const src = /_{2,}/.test(q.prompt || '') ? q.prompt : q.question;
+    return fillBlank(src, answer, blankNumberOf(q));
+  }
+  return cleanSpeakText(q.prompt || q.question || '');
+}
+function sentenceSpeakHtml(text, label) {
+  const clean = cleanSpeakText(text);
+  if (!clean) return '';
+  return `<button type="button" class="speak-btn sentence-speak" data-speak-text="${esc(encodeURIComponent(clean))}" onclick="speakSentenceButton(event,this)">🔊 ${esc(label || '朗讀整句')}</button>`;
+}
+function speakSentenceButton(event, el) {
+  if (event) event.stopPropagation();
+  try { speak(decodeURIComponent(el.dataset.speakText || '')); } catch (e) { speak(el.dataset.speakText || ''); }
+}
+function questionSpeakHtml(q) {
+  if (!q) return '';
+  if (q.part <= 4) {
+    return `<div class="btn-row">${sentenceSpeakHtml(q.prompt, '朗讀逐字稿')}${sentenceSpeakHtml(q.options && q.options[q.answer], '朗讀正確選項')}</div>`;
+  }
+  const label = q.part === 6 ? '朗讀完整文章' : q.part === 7 ? '朗讀文章' : '朗讀完整句';
+  return `<div class="btn-row">${sentenceSpeakHtml(questionSpeakText(q), label)}</div>`;
+}
+
 const PART_NAMES = {
   1: 'Part 1 照片描述', 2: 'Part 2 應答問題', 3: 'Part 3 簡短對話',
   4: 'Part 4 簡短獨白', 5: 'Part 5 句子填空', 6: 'Part 6 段落填空', 7: 'Part 7 閱讀理解'
@@ -541,6 +605,7 @@ function instantHtml(q) {
     <p class="${ok ? 'correct' : 'wrong'}">${ok ? '✓ 答對了' : `✗ 答錯，正確答案是 ${'ABCD'[q.answer]}. ${esc(q.options[q.answer])}`}</p>
     ${q.part <= 4 && q.prompt ? `<h3>聽力逐字稿</h3><div class="passage">${esc(q.prompt)}</div>` : ''}
     <div class="explain"><b>解說：</b>${esc(q.explanation)}</div>
+    ${questionSpeakHtml(q)}
     ${coreChipsHtml([q.prompt, q.question, ...(q.options || [])].join(' '), 12)}
     ${guideLinkHtml(q)}
     <h3>逐選項說明</h3>${optionNotesHtml(q)}
@@ -620,6 +685,7 @@ function renderResult(score, byPart, filter) {
       ${test.answers[i] != null && !ok ? `　<span class="wrong">你選 ${'ABCD'[test.answers[i]]}. ${esc(q.options[test.answers[i]])}</span>` : ''}
       ${test.answers[i] == null ? '　<span class="wrong">（未作答）</span>' : ''}</p>
       <div class="explain"><b>解說：</b>${esc(q.explanation)}</div>
+      ${questionSpeakHtml(q)}
       ${coreChipsHtml([q.prompt, q.question, ...(q.options || [])].join(' '), 12)}
       ${guideLinkHtml(q)}
       <h3>逐選項說明</h3>${optionNotesHtml(q)}
@@ -1009,9 +1075,10 @@ function grammarPick(gi, qi, j) {
     if (k === q[2]) el.classList.add('correct');
     else if (k === j) el.classList.add('incorrect');
   });
-  document.getElementById(`g${gi}q${qi}fb`).innerHTML = ok
+  document.getElementById(`g${gi}q${qi}fb`).innerHTML = (ok
     ? `<p class="correct">✓ 正確：${'ABCD'[q[2]]}. ${esc(q[1][q[2]])}，符合本單元「${esc(D.grammar[gi].title)}」的規則。</p>`
-    : `<p class="wrong">✗ 不對，你選 ${'ABCD'[j]}. ${esc(q[1][j])}；正確是 ${'ABCD'[q[2]]}. ${esc(q[1][q[2]])}。回看上方講解的規則再想一次。</p>`;
+    : `<p class="wrong">✗ 不對，你選 ${'ABCD'[j]}. ${esc(q[1][j])}；正確是 ${'ABCD'[q[2]]}. ${esc(q[1][q[2]])}。回看上方講解的規則再想一次。</p>`)
+    + `<div class="btn-row">${sentenceSpeakHtml(fillBlank(q[0], q[1][q[2]]), '朗讀完整句')}</div>`;
 }
 
 /* ---------- 字根 ---------- */
@@ -1175,7 +1242,7 @@ function endGame(poolEmpty) {
       <table><tr><th>單字</th><th>釋義</th><th>例句</th></tr>
       ${game.wrongWords.map(w => `<tr><td><b>${esc(w.word)}</b>
         <button class="speak-btn" title="單字發音" onclick="speak('${esc(w.word).replace(/'/g, "\\'")}')">🔊</button></td>
-        <td>${esc(w.zh)}</td><td>${esc(w.example)}</td></tr>`).join('')}
+        <td>${esc(w.zh)}</td><td>${esc(w.example)} ${sentenceSpeakHtml(w.example, '朗讀例句')}</td></tr>`).join('')}
       </table>` : '<p class="correct">全部答對，太強了！</p>'}
     <div class="btn-row"><button class="btn-primary" onclick="renderGame()">再來一局（調整參數）</button>
     <button onclick="go('vocab')">去複習單字卡</button></div>`;
@@ -1200,6 +1267,7 @@ function renderWrong() {
       <p>正確答案：<b>${'ABCD'[q.answer]}. ${esc(q.options[q.answer])}</b>
       ${q.your != null ? `　<span class="wrong">你選 ${'ABCD'[q.your]}. ${esc(q.options[q.your])}</span>` : ''}</p>
       <div class="explain"><b>解說：</b>${esc(q.explanation)}</div>
+      ${questionSpeakHtml(q)}
       ${coreChipsHtml([q.prompt, q.question, ...(q.options || [])].join(' '), 12)}
       ${guideLinkHtml(q)}
       <details><summary>逐選項說明</summary>${optionNotesHtml(q)}</details>
@@ -1416,7 +1484,7 @@ function ftPick(j) {
     正確答案：<b>${'ABCD'[ft.curAns]}. ${esc(q.options[0])}</b><br>
     ${esc(q.q.replace('____', q.options[0]))}<br><span class="muted">${esc(q.zh)}</span><br>
     💡 觀念解析：${esc(q.explain)}</div>
-    <div class="btn-row"><button class="btn-primary" onclick="ft.idx++;ftNext()">${ft.idx + 1 >= ft.qs.length ? '看結果' : '下一題'}</button></div>`;
+    <div class="btn-row">${sentenceSpeakHtml(fillBlank(q.q, q.options[0]), '朗讀完整句')}<button class="btn-primary" onclick="ft.idx++;ftNext()">${ft.idx + 1 >= ft.qs.length ? '看結果' : '下一題'}</button></div>`;
 }
 function ftCardHtml(q, i, histMode) {
   const opts = q.options;
@@ -1425,6 +1493,7 @@ function ftCardHtml(q, i, histMode) {
     <p class="question">${esc(q.q.replace('____', opts[0]))}</p>
     <p class="muted">${esc(q.zh)}</p>
     <div class="explain">💡 觀念解析<br>${esc(q.explain)}</div>
+    <div class="btn-row">${sentenceSpeakHtml(fillBlank(q.q, opts[0]), '朗讀完整句')}</div>
     ${opts.map((o, j) => `<p class="${j === 0 ? 'correct' : 'muted'}">(${'ABCD'[j]}) ${esc(o)}${j === 0 ? ' ✓' : ''}</p>`).join('')}
     ${histMode ? `<div class="btn-row"><button onclick="ftRemove(${i})">移除錯題</button>
       <button onclick="ftTogglePending(${i})">${q.status === 'pending' ? '取消待考' : '歸為待考'}</button></div>` : ''}
@@ -1542,7 +1611,7 @@ function swPick(v) {
   document.getElementById('swExplain').innerHTML = `
     <div class="explain"><b>${v === null ? '⏱ 漏答（視同錯誤）' : ok ? '✓ 答對' : '✗ 答錯'}。</b>
     此句${s.ok ? '文法正確' : '有文法錯誤'}。${esc(s.explain)}</div>
-    <div class="btn-row"><button class="btn-primary" onclick="sw.idx++;swNext()">${sw.idx + 1 >= sw.qs.length ? '看結果' : '下一句'}</button></div>`;
+    <div class="btn-row">${sentenceSpeakHtml(s.s, s.ok ? '朗讀整句' : '朗讀原句（有錯誤）')}<button class="btn-primary" onclick="sw.idx++;swNext()">${sw.idx + 1 >= sw.qs.length ? '看結果' : '下一句'}</button></div>`;
 }
 document.addEventListener('keydown', e => {
   if (currentView !== 'swiper' || !sw || sw.locked) return;
@@ -1558,7 +1627,7 @@ function swEnd() {
     ${sw.wrong.length ? '<h3>答錯／漏答的句子</h3>' + sw.wrong.map(s =>
       `<div class="card"><span class="tag">Level: ${s.level}</span>
        <p class="question">${esc(s.s)}</p>
-       <p>${s.ok ? '✓ 文法正確' : '✗ 有文法錯誤'}。${esc(s.explain)}</p></div>`).join('')
+       <p>${s.ok ? '✓ 文法正確' : '✗ 有文法錯誤'}。${esc(s.explain)}</p><div class="btn-row">${sentenceSpeakHtml(s.s, s.ok ? '朗讀整句' : '朗讀原句（有錯誤）')}</div></div>`).join('')
       : '<p class="correct">全部答對，太強了！</p>'}`;
   sw = null;
 }
@@ -1701,7 +1770,7 @@ function dictCheck() {
     <div class="explain"><b>${ok ? '✓ 完全正確！' : '✗ 有差異，逐字對照如下（紅字為漏寫/多寫）'}</b>
     <p class="dict-diff">${diff.map(d => d.ok ? esc(d.word) : `<span class="dict-bad">${esc(d.word)}</span>`).join(' ')}</p>
     <p>原句：${esc(cur.text)}<br><span class="muted">${esc(cur.zh)}</span></p></div>
-    <div class="btn-row" style="justify-content:center"><button class="btn-primary" onclick="dictAdvance()">下一題（Enter）</button></div>`;
+    <div class="btn-row" style="justify-content:center">${sentenceSpeakHtml(cur.text, '朗讀原句')}<button class="btn-primary" onclick="dictAdvance()">下一題（Enter）</button></div>`;
   document.getElementById('dictCheckBtn').disabled = true;
 }
 function dictSkip() { if (dict && !dict.locked) { dict.done++; dict.streak = 0; logActivity('dictation'); dictAdvance(); } }
