@@ -147,15 +147,51 @@ function applyTheme(t) {
 
 /* 導覽 */
 let currentView = 'home';
+function closeNavPanels(except) {
+  document.querySelectorAll('#nav .nav-panel').forEach(p => {
+    if (p === except) return;
+    p.hidden = true;
+    const btn = document.querySelector('[aria-controls="' + p.id + '"]');
+    if (btn) btn.setAttribute('aria-expanded', 'false');
+  });
+}
 function go(view) {
   currentView = view;
   stopTimers();
-  document.querySelectorAll('#nav button').forEach(b =>
-    b.classList.toggle('active', b.dataset.view === view));
+  document.querySelectorAll('#nav button[data-view]').forEach(b => {
+    const on = b.dataset.view === view;
+    b.classList.toggle('active', on);
+    if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+  });
+  document.querySelectorAll('#nav .nav-group').forEach(g => {
+    const btn = g.querySelector('.nav-group-btn');
+    if (btn) btn.classList.toggle('active', !!g.querySelector('button[data-view].active'));
+  });
+  closeNavPanels();
   views[view]();
   window.scrollTo(0, 0);
 }
-document.querySelectorAll('#nav button').forEach(b => b.onclick = () => go(b.dataset.view));
+document.querySelectorAll('#nav button[data-view]').forEach(b => b.onclick = () => go(b.dataset.view));
+document.querySelectorAll('#nav .nav-group-btn').forEach(btn => {
+  btn.onclick = () => {
+    const panel = document.getElementById(btn.getAttribute('aria-controls'));
+    const willOpen = panel.hidden;
+    closeNavPanels(willOpen ? panel : null);
+    panel.hidden = !willOpen;
+    btn.setAttribute('aria-expanded', String(willOpen));
+  };
+});
+document.addEventListener('click', e => {
+  if (!e.target.closest('#nav')) closeNavPanels();
+});
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  const open = document.querySelector('#nav .nav-panel:not([hidden])');
+  if (!open) return;
+  closeNavPanels();
+  const btn = document.querySelector('[aria-controls="' + open.id + '"]');
+  if (btn) btn.focus();
+});
 let timers = [];
 function stopTimers() { timers.forEach(clearInterval); timers = []; if ('speechSynthesis' in window) speechSynthesis.cancel(); }
 function addTimer(fn, ms) { const id = setInterval(fn, ms); timers.push(id); return id; }
@@ -1779,7 +1815,7 @@ views.stats = renderStats;
     const b = document.createElement('button');
     b.type = 'button'; b.dataset.view = view; b.textContent = label;
     b.onclick = () => go(view);
-    nav.appendChild(b);
+    (document.getElementById(view === 'stats' ? 'navPanelRecords' : 'navPanelPractice') || nav).appendChild(b);
   });
 })();
 (function wrapHome() {
@@ -2071,7 +2107,7 @@ views.shadowing = renderShadowing;
   const b = document.createElement('button');
   b.type = 'button'; b.dataset.view = 'shadowing'; b.textContent = '跟讀';
   b.onclick = () => go('shadowing');
-  nav.appendChild(b);
+  (document.getElementById('navPanelPractice') || nav).appendChild(b);
 })();
 
 
