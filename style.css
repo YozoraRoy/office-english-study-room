@@ -211,3 +211,5 @@ details.card summary{cursor:pointer;font-weight:700;color:var(--text);font-size:
 .word-art{display:block;width:100%;height:auto;background:transparent}
 .word-art-thumb{display:inline-block;width:72px;vertical-align:middle;margin-right:8px}
 .word-art-thumb .word-art{border-radius:8px}
+
+.pos-label{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;margin:6px auto 2px;font-size:.85em;color:var(--muted,#666)}
