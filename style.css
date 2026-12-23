@@ -285,3 +285,65 @@ button:active{transform:translateY(0)}
 .custom-row{display:flex;align-items:center;justify-content:space-between;gap:var(--space-3);padding:8px 0;border-bottom:1px solid var(--border);overflow-wrap:anywhere}
 .custom-row button{flex:none;padding:4px 12px}
 @media(max-width:600px){.shadow-sentence{font-size:var(--font-lg)}}
+
+/* ===== #18 字體階層與全站元件一致性 =====
+   依據：web interface 通用原則（字體階層、44px 觸控目標、
+   輸入字級>=16px、focus-visible、長內容不溢出），只借原則。 */
+:root{
+  --font-caption:.8125rem; --font-sm:.875rem; --font-md:1rem;
+  --font-lg:1.125rem; --font-xl:1.375rem; --font-2xl:1.75rem;
+  --font-card-word:clamp(2.5rem,7vw,3.75rem);
+  --font-card-zh:clamp(2rem,6vw,3rem);
+  --font-card-example:clamp(1.125rem,2.6vw,1.375rem);
+  --card-max:760px; --touch-min:44px; --font-xs:var(--font-caption);
+}
+html{-webkit-text-size-adjust:100%}
+body{font-size:var(--font-md);line-height:1.65}
+h1,h2,h3,.card h2,.card h3{text-wrap:balance;line-height:1.25}
+button,.btn-like,.nav button,.speak-btn,.level-btn,.sheet button{
+  min-height:var(--touch-min);touch-action:manipulation}
+button,.btn-like{padding:var(--space-2) var(--space-4);font-size:var(--font-md)}
+.nav button{padding:var(--space-2) var(--space-4);font-size:var(--font-md)}
+.speak-btn{padding:var(--space-2) var(--space-4);font-size:var(--font-sm)}
+.sheet button{width:var(--touch-min);height:var(--touch-min);font-size:var(--font-sm)}
+input,select,textarea{font-size:var(--font-md);min-height:var(--touch-min)}
+input[type="search"],.game-params select{padding:var(--space-2) var(--space-3)}
+.small,.footer,.brand-sub{font-size:var(--font-caption)}
+.muted,.stat .label,.bar-val,th,.trio,.unit-total,.level-breakdown{font-size:var(--font-sm)}
+.tag,.chip{font-size:var(--font-sm);padding:var(--space-1) var(--space-3)}
+.card h2{font-size:var(--font-xl)} .card h3{font-size:var(--font-lg)}
+.entry .big{font-size:var(--font-2xl)} .stat .num{font-size:var(--font-2xl)}
+.question{font-size:var(--font-lg);line-height:1.55}
+.opt{font-size:var(--font-md);padding:var(--space-3) var(--space-4);min-height:52px}
+.passage{font-size:var(--font-md);line-height:1.75}
+td,th{padding:var(--space-3) var(--space-2)} td{font-size:var(--font-md)}
+details.card summary{font-size:var(--font-lg);min-height:var(--touch-min)}
+.timer,.stat .num,.score-big,.bar-val,.activity-label{font-variant-numeric:tabular-nums}
+.activity-label{font-size:var(--font-caption)}
+.shadow-sentence{font-size:var(--font-xl)}
+/* 單字/片語卡：縮寬 + 放大字，平衡比例 */
+.flash-wrap{max-width:var(--card-max);margin:var(--space-4) auto}
+.flash{min-height:clamp(300px,46vh,420px)}
+.flash-face{padding:clamp(44px,6vw,52px) clamp(20px,4vw,36px) clamp(20px,4vw,36px);gap:var(--space-3)}
+.flash .word{font-size:var(--font-card-word);line-height:1.15;overflow-wrap:anywhere;text-wrap:balance}
+.flash .zh{font-size:var(--font-card-zh);line-height:1.3;overflow-wrap:anywhere;text-wrap:balance}
+.flash .example{font-size:var(--font-card-example);line-height:1.65;max-width:34em;overflow-wrap:anywhere}
+.example-label{font-size:var(--font-caption);padding:2px 10px}
+.pos-label{font-size:var(--font-sm)}
+.level-corner{font-size:var(--font-sm);padding:var(--space-1) var(--space-3)}
+.word-icon{font-size:3rem}
+.flash-art{max-width:240px}
+.grade-row{max-width:var(--card-max);margin:0 auto;gap:var(--space-2)}
+.grade-row button{min-height:56px;font-size:var(--font-lg);padding:var(--space-3) var(--space-2)}
+.swipe-card{max-width:var(--card-max);margin:var(--space-4) auto;padding:var(--space-5)}
+@media(max-width:600px){
+  .flash{min-height:clamp(280px,52vh,400px)}
+  .flash-face{padding:var(--space-5) var(--space-4)}
+  .grade-row button{font-size:var(--font-md);min-height:52px}
+  .card{padding:var(--space-4)}
+}
+
+.theme-btn{width:44px;height:44px}
+.custom-row button{min-height:44px}
+.swipe-card{touch-action:pan-y}
+.activity-chart{padding-bottom:28px}
