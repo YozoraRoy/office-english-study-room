@@ -280,3 +280,8 @@ button:active{transform:translateY(0)}
   *,*::before,*::after{transition:none!important;animation:none!important}
   .entry:hover,button:hover,.nav button:hover{transform:none}
 }
+/* 階段 #17 跟讀 / 自有句子 */
+.shadow-sentence{font-size:var(--font-xl);font-weight:700;text-align:center;line-height:1.5;margin:var(--space-3) 0;overflow-wrap:anywhere}
+.custom-row{display:flex;align-items:center;justify-content:space-between;gap:var(--space-3);padding:8px 0;border-bottom:1px solid var(--border);overflow-wrap:anywhere}
+.custom-row button{flex:none;padding:4px 12px}
+@media(max-width:600px){.shadow-sentence{font-size:var(--font-lg)}}

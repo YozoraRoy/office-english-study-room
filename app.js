@@ -1559,7 +1559,7 @@ function computeStreak(log, todayKey) {
   while (log[keyOf(t)] && log[keyOf(t)].total > 0) { streak++; t -= dayMs; }
   return streak;
 }
-const ACTIVITY_LABELS = { srs: '單字/片語卡', dictation: '聽寫', test: '模擬試題', grammar: '文法', game: '單字快答', fasttrack: '快速衝刺', swiper: '語法快手' };
+const ACTIVITY_LABELS = { srs: '單字/片語卡', dictation: '聽寫', test: '模擬試題', grammar: '文法', game: '單字快答', fasttrack: '快速衝刺', swiper: '語法快手', shadowing: '跟讀錄音', speaking: '語音辨識' };
 [['gradeSrs', 'srs'], ['pick', 'test'], ['grammarPick', 'grammar'], ['gamePick', 'game'], ['ftPick', 'fasttrack'], ['swPick', 'swiper']]
   .forEach(([name, type]) => {
     if (typeof window[name] === 'function' && !window[name].__activityWrapped) {
@@ -1597,6 +1597,7 @@ let dict = null;
 function dictationPool(mode) {
   if (mode === 'word') return D.vocab.flatMap(v => v.words.map(w => ({ text: w.word, zh: w.zh, hint: w.example })));
   return [
+    ...(typeof customSentences === 'function' ? customSentences().map(s => ({ text: s.text, zh: s.zh || '自有句子' })) : []),
     ...D.vocab.flatMap(v => v.words.map(w => ({ text: w.example, zh: w.word + '：' + w.zh }))),
     ...allPhrases().map(p => ({ text: p.example, zh: p.phrase + '：' + p.zh }))
   ].filter(x => x.text);
@@ -1678,7 +1679,7 @@ function downloadFile(name, content, type) {
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
-const PROGRESS_KEYS = ['accent','answerMode','autoSpeak','ftWrong','gameExcluded','gameSpeakFeedback','grammarProgress','levelFilter','phraseSrs','rootsSeen','savedWords','scores','shuffleOptions','srs','theme','voiceRate','wrong','activityLog'];
+const PROGRESS_KEYS = ['accent','answerMode','autoSpeak','ftWrong','gameExcluded','gameSpeakFeedback','grammarProgress','levelFilter','phraseSrs','rootsSeen','savedWords','scores','shuffleOptions','srs','theme','voiceRate','wrong','activityLog','customSentences'];
 function exportProgress() {
   const data = {};
   PROGRESS_KEYS.forEach(k => {
@@ -1702,7 +1703,11 @@ function importProgressFile(input) {
     if (!entries.length) { alert('匯入失敗：備份檔沒有可匯入的進度項目，未覆寫任何進度。'); return; }
     if (!confirm('確定匯入？目前的學習進度將被這份備份取代（共 ' + entries.length + ' 項）。')) return;
     PROGRESS_KEYS.forEach(k => localStorage.removeItem(k));
-    entries.forEach(([k, v]) => localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v)));
+    entries.forEach(([k, v]) => {
+      const val = k === 'customSentences' && typeof sanitizeCustomSentences === 'function'
+        ? sanitizeCustomSentences(v) : v;
+      localStorage.setItem(k, typeof val === 'string' ? val : JSON.stringify(val));
+    });
     alert('匯入完成，頁面將重新整理。');
     location.reload();
   }).catch(() => alert('匯入失敗：讀取檔案錯誤，未覆寫任何進度。'));
@@ -1789,10 +1794,285 @@ views.stats = renderStats;
         <div class="home-strip-main"><b>🔥 連續學習 ${streak} 天</b><span class="muted"> · 今日已練習 ${todayTotal} 次</span></div>
         <div class="btn-row" style="margin-top:0">
           <button class="btn-primary" onclick="go('dictation')">🎧 聽寫練習</button>
+          <button onclick="go('shadowing')">🗣️ 跟讀練習</button>
           <button onclick="go('stats')">學習紀錄 / 備份</button>
         </div>
       </div>`);
   };
   if (currentView === 'home') views.home();
 })();
-window.__studyTest = { normalizeDictation, dictationDiff, computeStreak, csvCell, ankiCsv, localDateKey };
+
+/* ===== 階段 #17：跟讀錄音對照 / 匯入自有句子 / 語音辨識粗評 ===== */
+const CUSTOM_LIMIT = 200, CUSTOM_MAX_LEN = 300;
+function sanitizeCustomSentences(v) {
+  if (!Array.isArray(v)) return [];
+  const seen = new Set(), out = [];
+  for (const item of v) {
+    if (!item || typeof item !== 'object' || typeof item.text !== 'string') continue;
+    const text = item.text.trim().slice(0, CUSTOM_MAX_LEN);
+    if (!text) continue;
+    const key = text.toLowerCase().replace(/\s+/g, ' ');
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push({
+      id: (typeof item.id === 'string' || typeof item.id === 'number') ? String(item.id).slice(0, 64) : 'c' + out.length,
+      text,
+      zh: typeof item.zh === 'string' ? item.zh.trim().slice(0, CUSTOM_MAX_LEN) : '',
+      createdAt: typeof item.createdAt === 'string' ? item.createdAt.slice(0, 32) : ''
+    });
+    if (out.length >= CUSTOM_LIMIT) break;
+  }
+  return out;
+}
+function customSentences() { return sanitizeCustomSentences(store.get('customSentences', [])); }
+function parseCustomSentences(raw, existing) {
+  const seen = new Set((existing || []).map(s => s.text.toLowerCase().replace(/\s+/g, ' ')));
+  const added = []; let skipped = 0, truncated = 0;
+  String(raw || '').split(/\r?\n/).forEach(line => {
+    const t = line.trim();
+    if (!t) return;
+    const m = t.split(/\t|\|/);
+    let text = (m[0] || '').trim();
+    const zh = m.slice(1).join(' ').trim().slice(0, CUSTOM_MAX_LEN);
+    if (text.length > CUSTOM_MAX_LEN) { text = text.slice(0, CUSTOM_MAX_LEN).trim(); truncated++; }
+    const key = text.toLowerCase().replace(/\s+/g, ' ');
+    if (!text || seen.has(key) || (existing || []).length + added.length >= CUSTOM_LIMIT) { skipped++; return; }
+    seen.add(key);
+    added.push({ id: 'c' + Date.now().toString(36) + added.length + Math.floor(Math.random() * 1e4),
+      text, zh, createdAt: new Date().toISOString() });
+  });
+  return { added, skipped, truncated };
+}
+function speechScore(expected, heard) {
+  const a = normalizeDictation(expected).split(' ').filter(Boolean);
+  if (!a.length) return 0;
+  const matched = dictationDiff(expected, heard).filter(d => d.ok).length;
+  return Math.round(matched / a.length * 100);
+}
+
+/* ----- 跟讀狀態與清理（錄音只存記憶體） ----- */
+let shadow = null, shadowRecorder = null, shadowStream = null, shadowChunks = [],
+  shadowBlobUrl = null, shadowAudio = null, shadowRecognition = null, shadowRecTimer = null;
+function stopShadowRecognition() {
+  if (shadowRecognition) { try { shadowRecognition.onresult = null; shadowRecognition.onend = null; shadowRecognition.onerror = null; shadowRecognition.abort(); } catch (e) {} shadowRecognition = null; }
+}
+function stopShadowRecording(discard) {
+  if (shadowRecTimer) { clearTimeout(shadowRecTimer); shadowRecTimer = null; }
+  if (shadowRecorder && shadowRecorder.state !== 'inactive') {
+    if (discard) shadowRecorder.onstop = null;
+    try { shadowRecorder.stop(); } catch (e) {}
+  }
+  shadowRecorder = null;
+  if (shadowStream) { shadowStream.getTracks().forEach(t => t.stop()); shadowStream = null; }
+}
+function cleanupShadowing() {
+  stopShadowRecognition();
+  stopShadowRecording(true);
+  if (shadowAudio) { try { shadowAudio.pause(); } catch (e) {} shadowAudio = null; }
+  if (shadowBlobUrl) { URL.revokeObjectURL(shadowBlobUrl); shadowBlobUrl = null; }
+  shadowChunks = [];
+  if ('speechSynthesis' in window) speechSynthesis.cancel();
+}
+(function hookCleanup() {
+  const origStop = stopTimers;
+  stopTimers = function () { cleanupShadowing(); origStop(); };
+  window.addEventListener('pagehide', cleanupShadowing);
+})();
+function shadowPool() {
+  return [
+    ...customSentences().map(s => ({ text: s.text, zh: s.zh || '自有句子', source: '自有句子' })),
+    ...D.vocab.flatMap(v => v.words.map(w => ({ text: w.example, zh: w.word + '：' + w.zh, source: '單字例句' }))),
+    ...allPhrases().map(p => ({ text: p.example, zh: p.phrase + '：' + p.zh, source: '片語例句' }))
+  ].filter(x => x.text);
+}
+function shadowSpeak(text, rate, onend) {
+  if (!('speechSynthesis' in window)) { alert('此瀏覽器不支援語音朗讀，建議使用 Chrome / Edge。'); if (onend) onend(); return; }
+  speechSynthesis.cancel();
+  const lang = resolveAccent();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = lang; u.rate = rate || rateValue();
+  const v = pickVoice(lang) || enVoices()[0] || null;
+  if (v) u.voice = v;
+  if (onend) { u.onend = onend; u.onerror = onend; }
+  speechSynthesis.speak(u);
+}
+function renderShadowing() {
+  const pool = shadowPool().sort(() => Math.random() - 0.5);
+  shadow = { pool, idx: 0, done: 0, heard: '', score: null };
+  const recOk = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder);
+  const srOk = !!(window.SpeechRecognition || window.webkitSpeechRecognition);
+  main.innerHTML = `<div class="card"><h2>🗣️ 跟讀練習</h2>
+    <p class="muted">先聽原句，再錄下自己的聲音對照，或用語音辨識粗評聽懂率。錄音只存在這台裝置的記憶體，離開頁面即釋放，不上傳、不保存。</p>
+    ${voiceControlsHtml()}
+    ${recOk ? '' : '<p class="explain">此瀏覽器不支援錄音（MediaRecorder），跟讀錄音無法使用；仍可播放原句練習，建議改用 Chrome / Edge。</p>'}
+    ${srOk ? '<p class="muted small">語音辨識由瀏覽器服務處理（非本站伺服器），結果為粗評，不是精準發音評分。</p>'
+           : '<p class="muted small">此瀏覽器不支援語音辨識粗評，建議使用 Chrome / Edge；錄音對照不受影響。</p>'}
+    <div id="shadowArea"></div></div>
+  <div class="card"><h2>✍️ 匯入自有句子</h2>
+    <p class="muted">貼上工作郵件、會議用語，一行一句；中文翻譯選填，用 Tab 或 | 分隔。自有句子會進入跟讀與聽寫題池，存在本機瀏覽器（上限 ${CUSTOM_LIMIT} 句、每句 ${CUSTOM_MAX_LEN} 字元）。</p>
+    <textarea id="customInput" class="dict-input" rows="4" placeholder="Please review the attached report. | 請查看附件報告。&#10;Let's schedule a follow-up meeting next week."></textarea>
+    <div class="btn-row"><button class="btn-primary" id="customAddBtn">加入句子</button>
+    <button id="customClearBtn">清空自有句子</button></div>
+    <p class="muted small" id="customMsg"></p>
+    <div id="customList"></div></div>`;
+  document.getElementById('customAddBtn').addEventListener('click', addCustomSentences);
+  document.getElementById('customClearBtn').addEventListener('click', clearCustomSentences);
+  renderCustomList();
+  shadowNext(false);
+}
+function shadowCurrent() { return shadow.pool[shadow.idx % shadow.pool.length]; }
+function shadowNext(autoPlay) {
+  if (!shadow) return;
+  cleanupShadowing();
+  shadow.heard = ''; shadow.score = null;
+  const cur = shadowCurrent();
+  const recOk = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder);
+  const srOk = !!(window.SpeechRecognition || window.webkitSpeechRecognition);
+  document.getElementById('shadowArea').innerHTML = `
+    <div class="q-head" style="margin-top:16px"><span class="tag">${esc(cur.source)}</span>
+    <span>已完成 ${shadow.done} 句</span></div>
+    <div class="dict-card">
+      <p class="shadow-sentence">${esc(cur.text)}</p>
+      <p class="muted" style="text-align:center">${esc(cur.zh)}</p>
+      <div class="btn-row" style="justify-content:center">
+        <button class="btn-primary" id="shadowPlayBtn">🔊 播放原句</button>
+        <button id="shadowSlowBtn">🐢 慢速</button>
+        ${recOk ? '<button id="shadowRecBtn">🎙️ 開始錄音</button>' : ''}
+        ${srOk ? '<button id="shadowSrBtn">🎤 語音辨識粗評</button>' : ''}
+        <button id="shadowNextBtn">下一句 →</button>
+      </div>
+      <div id="shadowResult"></div>
+    </div>`;
+  document.getElementById('shadowPlayBtn').addEventListener('click', () => { stopShadowRecognition(); stopShadowRecording(true); shadowSpeak(cur.text); });
+  document.getElementById('shadowSlowBtn').addEventListener('click', () => { stopShadowRecognition(); stopShadowRecording(true); shadowSpeak(cur.text, 0.6); });
+  const recBtn = document.getElementById('shadowRecBtn');
+  if (recBtn) recBtn.addEventListener('click', toggleShadowRecording);
+  const srBtn = document.getElementById('shadowSrBtn');
+  if (srBtn) srBtn.addEventListener('click', startShadowRecognition);
+  document.getElementById('shadowNextBtn').addEventListener('click', () => { shadow.idx++; shadowNext(true); });
+  if (autoPlay) shadowSpeak(cur.text);
+}
+async function toggleShadowRecording() {
+  const btn = document.getElementById('shadowRecBtn');
+  if (shadowRecorder && shadowRecorder.state === 'recording') { stopShadowRecording(false); return; }
+  stopShadowRecognition();
+  if ('speechSynthesis' in window) speechSynthesis.cancel();
+  try {
+    shadowStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+  } catch (e) {
+    document.getElementById('shadowResult').innerHTML =
+      '<div class="explain">麥克風授權被拒絕或無法使用。請在瀏覽器網址列旁的權限設定允許麥克風後再試；其他功能不受影響。</div>';
+    return;
+  }
+  shadowChunks = [];
+  shadowRecorder = new MediaRecorder(shadowStream);
+  shadowRecorder.ondataavailable = e => { if (e.data && e.data.size) shadowChunks.push(e.data); };
+  shadowRecorder.onstop = () => {
+    if (shadowRecTimer) { clearTimeout(shadowRecTimer); shadowRecTimer = null; }
+    if (shadowStream) { shadowStream.getTracks().forEach(t => t.stop()); shadowStream = null; }
+    shadowRecorder = null;
+    if (shadowBlobUrl) URL.revokeObjectURL(shadowBlobUrl);
+    shadowBlobUrl = URL.createObjectURL(new Blob(shadowChunks, { type: 'audio/webm' }));
+    shadowChunks = [];
+    shadow.done++; logActivity('shadowing');
+    const b = document.getElementById('shadowRecBtn');
+    if (b) b.textContent = '🎙️ 重新錄音';
+    document.getElementById('shadowResult').innerHTML = `
+      <div class="explain"><b>錄好了，交替對照聽聽看：</b>
+      <div class="btn-row" style="justify-content:center">
+        <button id="shadowMineBtn">▶ 我的錄音</button>
+        <button id="shadowCompareBtn">🔁 原句 → 我的錄音</button>
+      </div>
+      <audio id="shadowPlayer" controls src="${shadowBlobUrl}" style="width:100%;margin-top:8px"></audio></div>`;
+    document.getElementById('shadowMineBtn').addEventListener('click', () => {
+      if ('speechSynthesis' in window) speechSynthesis.cancel();
+      const p = document.getElementById('shadowPlayer'); p.currentTime = 0; p.play();
+    });
+    document.getElementById('shadowCompareBtn').addEventListener('click', () => {
+      const p = document.getElementById('shadowPlayer'); p.pause();
+      shadowSpeak(shadowCurrent().text, null, () => { p.currentTime = 0; p.play(); });
+    });
+  };
+  shadowRecorder.start();
+  if (btn) btn.textContent = '⏹️ 停止錄音（最長 60 秒）';
+  shadowRecTimer = setTimeout(() => stopShadowRecording(false), 60000);
+}
+function startShadowRecognition() {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) return;
+  stopShadowRecording(true);
+  if ('speechSynthesis' in window) speechSynthesis.cancel();
+  stopShadowRecognition();
+  const cur = shadowCurrent();
+  const rec = new SR();
+  shadowRecognition = rec;
+  rec.lang = accent === 'random' ? 'en-US' : accent;
+  rec.interimResults = false; rec.maxAlternatives = 1;
+  const btn = document.getElementById('shadowSrBtn');
+  if (btn) btn.textContent = '🎤 聆聽中…請跟讀';
+  rec.onresult = e => {
+    const heard = e.results[0][0].transcript;
+    const score = speechScore(cur.text, heard);
+    shadow.heard = heard; shadow.score = score; shadow.done++;
+    logActivity('speaking');
+    const diff = dictationDiff(cur.text, heard);
+    document.getElementById('shadowResult').innerHTML = `
+      <div class="explain"><b>聽懂率粗評：${score}%</b>（瀏覽器粗評，非精準發音評分）
+      <p>辨識結果：${esc(heard)}</p>
+      <p class="dict-diff">${diff.map(d => d.ok ? esc(d.word) : `<span class="dict-bad">${esc(d.word)}</span>`).join(' ')}</p>
+      <p class="muted small">紅字為漏字／多字。原句：${esc(cur.text)}</p></div>`;
+  };
+  rec.onerror = e => {
+    document.getElementById('shadowResult').innerHTML =
+      `<div class="explain">語音辨識無法使用（${esc(e.error || 'error')}）。請確認麥克風權限與網路，建議使用 Chrome / Edge；錄音對照不受影響。</div>`;
+  };
+  rec.onend = () => { shadowRecognition = null; const b = document.getElementById('shadowSrBtn'); if (b) b.textContent = '🎤 語音辨識粗評'; };
+  try { rec.start(); } catch (e) { rec.onerror({ error: 'start-failed' }); }
+}
+/* ----- 自有句子管理 ----- */
+function renderCustomList() {
+  const list = customSentences();
+  const el = document.getElementById('customList');
+  if (!el) return;
+  el.innerHTML = list.length
+    ? `<p class="muted small">目前 ${list.length} 句自有句子（已進入跟讀與聽寫題池）：</p>` +
+      list.map(s => `<div class="custom-row"><span>${esc(s.text)}${s.zh ? `<span class="muted"> · ${esc(s.zh)}</span>` : ''}</span>
+        <button type="button" data-del-custom="${esc(s.id)}">刪除</button></div>`).join('')
+    : '<p class="muted small">尚無自有句子。</p>';
+  el.querySelectorAll('[data-del-custom]').forEach(b =>
+    b.addEventListener('click', () => deleteCustomSentence(b.dataset.delCustom)));
+}
+function addCustomSentences() {
+  const input = document.getElementById('customInput');
+  const existing = customSentences();
+  const { added, skipped, truncated } = parseCustomSentences(input.value, existing);
+  if (added.length) store.set('customSentences', [...existing, ...added]);
+  input.value = '';
+  document.getElementById('customMsg').textContent =
+    `已加入 ${added.length} 句` + (skipped ? `，略過 ${skipped} 句（重複、空白或超過上限）` : '') +
+    (truncated ? `，${truncated} 句超過 ${CUSTOM_MAX_LEN} 字元已截斷` : '') + '。新句子下一輪跟讀／聽寫就會出現。';
+  renderCustomList();
+  if (shadow) { const cur = shadowCurrent(); shadow.pool = [cur, ...shadowPool().sort(() => Math.random() - 0.5)]; shadow.idx = 0; }
+}
+function deleteCustomSentence(id) {
+  store.set('customSentences', customSentences().filter(s => s.id !== id));
+  renderCustomList();
+}
+function clearCustomSentences() {
+  if (!customSentences().length) return;
+  if (!confirm('確定清空全部自有句子？')) return;
+  store.set('customSentences', []);
+  renderCustomList();
+}
+views.shadowing = renderShadowing;
+(function addShadowNav() {
+  const nav = document.getElementById('nav');
+  if (!nav || nav.querySelector('[data-view="shadowing"]')) return;
+  const b = document.createElement('button');
+  b.type = 'button'; b.dataset.view = 'shadowing'; b.textContent = '跟讀';
+  b.onclick = () => go('shadowing');
+  nav.appendChild(b);
+})();
+
+
+window.__studyTest = { normalizeDictation, dictationDiff, computeStreak, csvCell, ankiCsv, localDateKey, parseCustomSentences, sanitizeCustomSentences, speechScore };
