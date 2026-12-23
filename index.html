@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>上班族英文自習室</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">英</div>
+      <div>
+        <div class="brand-name">上班族英文自習室</div>
+        <div class="brand-sub">職場英文原創練習 · 非官方試題</div>
+      </div>
+    </div>
+    <button id="themeBtn" class="theme-btn" type="button" aria-label="切換淺色或深色模式">🌙</button>
+  </div>
+  <nav class="nav" id="nav" aria-label="主要導覽">
+    <button type="button" data-view="home">首頁</button>
+    <button type="button" data-view="test">模擬試題</button>
+    <button type="button" data-view="vocab">單字卡</button>
+    <button type="button" data-view="phrases">固定片語</button>
+    <button type="button" data-view="grammar">核心文法</button>
+    <button type="button" data-view="roots">字根</button>
+    <button type="button" data-view="game">小遊戲</button>
+    <button type="button" data-view="fasttrack">快速衝刺</button>
+    <button type="button" data-view="swiper">語法快手</button>
+    <button type="button" data-view="guides">攻略</button>
+    <button type="button" data-view="wrong">錯題本</button>
+    <button type="button" data-view="scores">成績分析</button>
+  </nav>
+</header>
+<main id="main" class="main"></main>
+<footer class="footer">進度保存在本機瀏覽器（localStorage），換裝置不會同步。聽力使用瀏覽器語音朗讀，建議 Chrome / Edge。<br>TOEIC 為 ETS 註冊商標；本站為獨立原創練習工具，與 ETS 及任何第三方平台無關聯、未經背書，題目、例句與解析皆為原創，非官方試題。</footer>
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
