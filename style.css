@@ -123,10 +123,10 @@ p,li,td,th{color:var(--text)}
 
 /* 單字卡 */
 .flash-wrap{perspective:1200px;margin:16px 0}
-.flash{position:relative;min-height:250px;cursor:pointer;
+.flash{position:relative;display:grid;min-height:250px;cursor:pointer;
   transform-style:preserve-3d;transition:transform .5s}
 .flash.flipped{transform:rotateY(180deg)}
-.flash-face{position:absolute;inset:0;backface-visibility:hidden;
+.flash-face{grid-area:1/1;position:relative;backface-visibility:hidden;
   -webkit-backface-visibility:hidden;border-radius:16px;
   display:flex;flex-direction:column;align-items:center;justify-content:center;
   gap:10px;padding:24px;text-align:center;
@@ -135,7 +135,9 @@ p,li,td,th{color:var(--text)}
 .flash-back{transform:rotateY(180deg);background:var(--primary-soft)}
 .flash .word{font-size:40px;font-weight:800;color:var(--text)}
 .flash .zh{font-size:26px;font-weight:700;color:var(--text)}
-.flash .example{font-size:16.5px;color:var(--text);max-width:560px}
+.flash .example{font-size:16.5px;color:var(--text);max-width:560px;line-height:1.6}
+.example-label{display:inline-block;font-size:12px;font-weight:700;color:var(--muted);border:1px solid var(--border);border-radius:999px;padding:1px 8px;margin-right:8px;vertical-align:2px}
+.level-corner{position:absolute;top:12px;right:12px;color:#fff;border-radius:999px;padding:2px 12px;font-size:14px;font-weight:700;line-height:1.5;z-index:2}
 .grade-row{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
 @media(max-width:560px){.grade-row{grid-template-columns:repeat(3,1fr)}}
 .grade-row button{padding:13px 8px;font-weight:700;border-radius:12px}
