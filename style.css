@@ -347,3 +347,25 @@ details.card summary{font-size:var(--font-lg);min-height:var(--touch-min)}
 .custom-row button{min-height:44px}
 .swipe-card{touch-action:pan-y}
 .activity-chart{padding-bottom:28px}
+
+/* ===== #19 導覽列分組 dropdown ===== */
+.nav{overflow:visible;position:relative;flex-wrap:nowrap}
+.nav-group{position:relative}
+.nav-panel{position:absolute;top:calc(100% + 6px);left:0;z-index:30;min-width:180px;
+  background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-md,12px);
+  box-shadow:var(--shadow-md,var(--shadow));padding:6px;display:flex;flex-direction:column;gap:2px}
+.nav-panel[hidden]{display:none}
+.nav-group-last .nav-panel{left:auto;right:0}
+.nav-panel button{width:100%;text-align:left;border-radius:var(--radius-sm,8px);
+  background:transparent;white-space:nowrap}
+.nav-panel button:hover{transform:none;background:var(--surface2)}
+.nav-panel button.active{background:var(--gradient-brand,var(--primary));color:#fff}
+.nav-group-btn[aria-expanded="true"]{background:var(--primary-soft)}
+@media(max-width:480px){
+  .nav{padding-left:12px;padding-right:12px;gap:6px}
+  .nav>button,.nav-group-btn{padding-left:12px;padding-right:12px}
+  .nav-group{position:static}
+  .nav-panel{left:12px;right:12px;min-width:0;display:grid;grid-template-columns:1fr 1fr;gap:4px}
+  .nav-panel[hidden]{display:none}
+  .nav-group-last .nav-panel{left:12px;right:12px}
+}
