@@ -205,7 +205,7 @@ function allPhrases() { return (D.phrases || []).flatMap(c => c.items.map(i => (
 
 
 /* ---------- 核心詞庫整合層 ----------
-   所有單元至少 base on 19 主題 核心詞：命中標示、覆蓋率、生成加練。
+   所有單元至少 base on 核心詞庫：命中標示、覆蓋率、生成加練。
    原有額外題庫/片語/文法內容保留，僅疊加整合，不刪除。 */
 const CORE_WORDS = D.vocab.flatMap(v => v.words.map(w => ({ ...w, theme: v.theme })));
 const CORE_BY_WORD = {};
@@ -240,7 +240,7 @@ function coreCoverage(text) {
 }
 function coreBadgeHtml(text, label) {
   const c = coreCoverage(text);
-  return `<p class="muted small"><span class="tag">核心詞庫</span> ${label || '本單元內容'}涵蓋 <b>${c.n}</b> / ${CORE_WORDS.length} 詞（${c.pct}%）</p>`;
+  return `<p class="muted small"><span class="tag">核心詞庫</span> ${label || '本單元內容'}涵蓋 <b>${c.n}</b> 詞（${c.pct}%）</p>`;
 }
 function coreChipsHtml(text, limit) {
   const hits = coreHits(text);
@@ -315,12 +315,12 @@ function coreUnitRows() {
 function coreDashboardHtml() {
   const rows = coreUnitRows();
   return `<div class="card"><h2>核心詞庫整合覆蓋</h2>
-    <p class="muted">每個單元都至少 base on 19 主題 ${CORE_WORDS.length} 核心詞；原有額外內容保留。
-    覆蓋率＝該單元文本實際出現的不同核心詞數 ÷ ${CORE_WORDS.length}（含詞形變化）。</p>
+    <p class="muted">每個單元都圍繞核心詞庫設計；原有額外內容保留。
+    覆蓋率為該單元文本實際出現的不同核心詞占比（含詞形變化）。</p>
     <table><tr><th>單元</th><th>命中 核心詞</th><th>對職場英文幫助</th><th>保留／調整</th></tr>
-    ${rows.map(r => `<tr><td><b>${esc(r.name)}</b></td><td>${r.cov.n} 詞（${r.cov.pct}%）</td>
+    ${rows.map(r => `<tr><td><b>${esc(r.name)}</b></td><td>${r.cov.pct >= 100 ? '核心詞本體（100%）' : r.cov.n + ' 詞（' + r.cov.pct + '%）'}</td>
       <td>${esc(r.value)}</td><td>${esc(r.action)}</td></tr>`).join('')}</table>
-    <div class="btn-row"><button class="btn-primary" onclick="goCoreFastTrack()">直接練 核心詞庫克漏字（${coreQuestions().length} 題池）</button></div>
+    <div class="btn-row"><button class="btn-primary" onclick="goCoreFastTrack()">直接練 核心詞庫克漏字</button></div>
     <p class="muted small">建議配比：模擬試題＋錯題檢討與 核心單字為主軸；片語/文法/快速衝刺補 Part 5/6；語法快手與字根為輔助，考前時間有限時先放後面。</p></div>`;
 }
 
@@ -339,14 +339,14 @@ function renderHome() {
     <div class="stat"><div class="num">${scores.length}</div><div class="label">累計測驗回數</div></div>
     <div class="stat"><div class="num">${last ? Math.round(last.score / last.total * 100) + '%' : '—'}</div><div class="label">最近正確率</div></div>
     <div class="stat"><div class="num">${wrong.length}</div><div class="label">錯題本待複習</div></div>
-    <div class="stat"><div class="num">${due}</div><div class="label">今日待複習單字</div></div>
+    <div class="stat"><div class="num">${allWords.length ? Math.round(due / allWords.length * 100) : 0}%</div><div class="label">今日待複習比例</div></div>
   </div>
   <div class="card"><h2>開始練習</h2>
     <div class="grid">
       <button class="card entry" onclick="go('test')"><div class="big">${allQuestions().length} 題</div>
         <h3>模擬試題</h3><p class="muted">Part 1–7 縮編兩回＋Part 5 片語專練，計時作答、逐選項解說，作答中可選字查詞。</p></button>
-      <button class="card entry" onclick="go('vocab')"><div class="big">${allWords.length} 詞</div>
-        <h3>單字卡</h3><p class="muted">${D.vocab.length} 個商務主題，翻卡 + 間隔複習。</p></button>
+      <button class="card entry" onclick="go('vocab')"><div class="big">核心單字卡</div>
+        <h3>單字卡</h3><p class="muted">商務主題翻卡 + 間隔複習。</p></button>
       <button class="card entry" onclick="go('phrases')"><div class="big">${allPhrases().length} 個</div>
         <h3>固定片語</h3><p class="muted">${(D.phrases || []).length} 類必考片語，翻卡 + 間隔複習。</p></button>
       <button class="card entry" onclick="go('grammar')"><div class="big">${D.grammar.length} 單元</div>
@@ -355,8 +355,8 @@ function renderHome() {
         <h3>字根心智圖</h3><p class="muted">字根、字首、字尾與例詞。</p></button>
       <button class="card entry" onclick="go('game')"><div class="big">快答</div>
         <h3>單字快答遊戲</h3><p class="muted">自訂每題秒數、題數、難度；答對的詞退出題池。</p></button>
-      <button class="card entry" onclick="go('fasttrack')"><div class="big">${allFastQuestions().length.toLocaleString()} 題</div>
-        <h3>快速衝刺</h3><p class="muted">題池 ${allFastQuestions().length.toLocaleString()} 題（原創 ${FAST_Q.length}＋核心詞庫克漏字 ${coreQuestions().length}），Mode × Level 限時連答，即時觀念解析，歷史錯題庫可歸為待考。</p></button>
+      <button class="card entry" onclick="go('fasttrack')"><div class="big">限時衝刺</div>
+        <h3>快速衝刺</h3><p class="muted">原創題與核心詞庫克漏字混合題池，依模式與難度限時連答、即時解析與錯題收錄。</p></button>
       <button class="card entry" onclick="go('swiper')"><div class="big">滑動</div>
         <h3>語法快手</h3><p class="muted">句子左右滑判斷文法正確與否，漏答視同錯誤。</p></button>
       <button class="card entry" onclick="go('guides')"><div class="big">攻略</div>
@@ -636,7 +636,7 @@ function byLevel(pool){return levelFilter?pool.filter(w=>w.level===levelFilter):
 
 
 /* ---------- 單字卡附圖（issue #9）----------
-   19 主題各一張原創 SVG 情境圖（程式生成、無外部素材）＋每字圖示。
+   各主題一張原創 SVG 情境圖（程式生成、無外部素材）＋每字圖示。
    圖示先依詞義關鍵字對應，未命中用主題圖示，確保 核心字彙全覆蓋。 */
 const THEME_ART=[
  ['⭐','#f6c453','#e67e22','核心詞彙'],['🔗','#7fb3d5','#1d6fb8','常用片語'],
@@ -727,11 +727,11 @@ function renderVocab() {
   const all = D.vocab.flatMap(v => v.words.map(w => ({ ...w, theme: v.theme })));
   const due = all.filter(w => !s[w.word] || s[w.word].due <= Date.now()).length;
   main.innerHTML = `<div class="card"><h2>單字卡</h2>
-    <p class="muted">${D.vocab.length} 個主題、共 ${all.length} 詞。翻卡複習採間隔重複（SRS）五級評分：重來 &lt;10分、困難 1-2天、良好 3-5天、簡單 7天+、跳過不需複習。</p>
+    <p class="muted">商務主題單字卡。翻卡複習採間隔重複（SRS）五級評分：重來 &lt;10分、困難 1-2天、良好 3-5天、簡單 7天+、跳過不需複習。</p>
     ${voiceControlsHtml({ auto: true })}
     ${levelFilterHtml(all)}
     <div class="btn-row">
-      <button class="btn-primary" onclick="startSrs()">開始複習（今日到期 ${due} 詞，一輪 20 張）</button>
+      <button class="btn-primary" onclick="startSrs()">開始複習（一輪 20 張）</button>
     </div><div id="srsArea"></div></div>
     ${savedWordsHtml()}
     <div class="grid">${D.vocab.map((v, vi) => {
@@ -1298,7 +1298,7 @@ function renderFastTrack() {
       <label>題數 <select id="ftCount"><option>10</option><option selected>20</option><option>30</option></select></label>
       <label>每題秒數 <select id="ftSec"><option>10</option><option selected>20</option><option>30</option><option value="0">不限時</option></select></label>
     </div>
-    <p class="muted small">題庫 ${allFastQuestions().length} 題（${modes.map(m => m + ' ' + allFastQuestions().filter(q => q.mode === m).length).join('／')}），Level 1–5。「核心詞庫」由核心詞例句挖空生成。</p>
+    <p class="muted small">題庫含原創題與核心詞庫克漏字（由核心詞例句挖空生成），Level 1–5。</p>
     <div class="btn-row"><button class="btn-primary" onclick="startFastTrack()">開始衝刺</button>
     <button onclick="renderFtHistory()">歷史錯題庫（${hist.length}）</button></div>
     <div id="ftArea"></div></div>`;
@@ -1426,7 +1426,7 @@ function renderSwiper() {
         ${[1,2,3,4,5].map(l => `<option value="${l}">Level ${l}</option>`).join('')}
         <option value="hard">高階（Level 4–5）</option></select></label>
     </div>
-    <p class="muted small">原創文法句 ${SWIPER_S.length} 句；核心詞例句用字 ${coreSwiperSentences().length} 句（正確／換錯各半）。鍵盤 ← 錯誤、→ 正確。</p>
+    <p class="muted small">原創文法句與核心詞例句用字（正確／換錯各半）。鍵盤 ← 錯誤、→ 正確。</p>
     <div class="btn-row"><button class="btn-primary" onclick="startSwiper()">開始挑戰</button></div>
     <div id="swArea"></div></div>`;
 }
