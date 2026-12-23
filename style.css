@@ -1,0 +1,211 @@
+*{box-sizing:border-box}
+:root{
+  color-scheme:light;
+  --bg:#f3f5f9; --surface:#ffffff; --surface2:#eef2f8;
+  --text:#16202e; --muted:#46586e; --border:#d3dce8;
+  --primary:#1d4e89; --primary-text:#ffffff; --primary-soft:#dce9f7;
+  --ok:#0d6e3f; --ok-bg:#e2f4ea; --bad:#a11d16; --bad-bg:#fbe7e5;
+  --warn-bg:#fff6dd; --warn-text:#4a3803; --warn-border:#d9a400;
+  --shadow:0 1px 3px rgba(16,32,52,.10),0 4px 14px rgba(16,32,52,.06);
+}
+html[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#0e141d; --surface:#182231; --surface2:#101927;
+  --text:#eef3fa; --muted:#b3c2d6; --border:#33455e;
+  --primary:#5b93d6; --primary-text:#081426; --primary-soft:#22385a;
+  --ok:#63d69b; --ok-bg:#123324; --bad:#ff9d95; --bad-bg:#3d1a17;
+  --warn-bg:#332b10; --warn-text:#ffe9a8; --warn-border:#d9a400;
+  --shadow:0 1px 3px rgba(0,0,0,.5),0 4px 14px rgba(0,0,0,.35);
+}
+body{margin:0;background:var(--bg);color:var(--text);
+  font-family:system-ui,-apple-system,"Segoe UI","Noto Sans TC","PingFang TC",sans-serif;
+  font-size:16px;line-height:1.65}
+::selection{background:var(--primary);color:var(--primary-text)}
+button{font:inherit;cursor:pointer;color:var(--text);background:var(--surface);
+  border:1px solid var(--border);border-radius:10px;padding:8px 16px}
+button:hover{border-color:var(--primary)}
+button:focus-visible{outline:3px solid var(--primary);outline-offset:2px}
+input[type="search"]{font:inherit;color:var(--text);background:var(--surface);
+  border:1px solid var(--border);border-radius:10px;padding:9px 14px;width:100%}
+h1,h2,h3{color:var(--text);line-height:1.3}
+p,li,td,th{color:var(--text)}
+.muted{color:var(--muted)}
+.small{font-size:13px}
+
+/* 頂欄與導覽 */
+.topbar{background:var(--surface);border-bottom:1px solid var(--border);
+  position:sticky;top:0;z-index:20}
+.topbar-inner{max-width:960px;margin:0 auto;padding:12px 16px 4px;
+  display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{display:flex;align-items:center;gap:12px}
+.brand-mark{width:42px;height:42px;border-radius:12px;background:var(--primary);
+  color:var(--primary-text);font-size:24px;font-weight:800;
+  display:flex;align-items:center;justify-content:center}
+.brand-name{font-size:19px;font-weight:800;color:var(--text)}
+.brand-sub{font-size:12px;color:var(--muted)}
+.theme-btn{border-radius:999px;width:42px;height:42px;padding:0;font-size:18px}
+.nav{max-width:960px;margin:0 auto;padding:8px 16px 12px;display:flex;gap:8px;
+  overflow-x:auto;scrollbar-width:none}
+.nav::-webkit-scrollbar{display:none}
+.nav button{white-space:nowrap;border-radius:999px;padding:7px 16px;
+  background:var(--surface2);color:var(--text);border-color:transparent;font-weight:600}
+.nav button.active{background:var(--primary);color:var(--primary-text)}
+.main{max-width:960px;margin:0 auto;padding:20px 16px 48px}
+.footer{max-width:960px;margin:0 auto;padding:0 16px 36px;color:var(--muted);font-size:13px}
+
+/* 卡片與通用元件 */
+.card{background:var(--surface);color:var(--text);border:1px solid var(--border);
+  border-radius:14px;padding:20px;margin:14px 0;box-shadow:var(--shadow)}
+.card h2{margin:0 0 8px;font-size:21px}
+.card h3{margin:0 0 6px;font-size:17px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px}
+.grid .card{margin:0}
+.entry{cursor:pointer;text-align:left;width:100%}
+.entry:hover{border-color:var(--primary)}
+.entry .big{font-size:26px;font-weight:800;color:var(--primary)}
+.tag{display:inline-block;background:var(--primary-soft);color:var(--text);
+  border-radius:999px;padding:2px 10px;font-size:12.5px;font-weight:700}
+.btn-primary{background:var(--primary);color:var(--primary-text);
+  border-color:var(--primary);font-weight:700;padding:11px 24px;border-radius:12px}
+.btn-primary:hover{filter:brightness(1.08)}
+.btn-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.stat-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px}
+.stat{background:var(--surface);border:1px solid var(--border);border-radius:14px;
+  padding:16px;box-shadow:var(--shadow)}
+.stat .num{font-size:28px;font-weight:800;color:var(--primary)}
+.stat .label{color:var(--muted);font-size:13.5px}
+
+/* 長條圖 */
+.bar-row{display:grid;grid-template-columns:64px 1fr 74px;align-items:center;gap:10px;margin:7px 0}
+.bar-track{background:var(--surface2);border-radius:999px;height:14px;overflow:hidden}
+.bar-fill{background:var(--primary);height:100%;border-radius:999px;min-width:2px}
+.bar-fill.weak{background:var(--bad)}
+.bar-val{color:var(--muted);font-size:13.5px;text-align:right}
+.progress-track{background:var(--surface2);border-radius:999px;height:10px;overflow:hidden}
+.progress-fill{background:var(--primary);height:100%;transition:width .25s}
+
+/* 測驗 */
+.q-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.timer{font-weight:800;font-size:18px;color:var(--text)}
+.passage{white-space:pre-wrap;background:var(--surface2);color:var(--text);
+  padding:14px 16px;border-radius:10px;line-height:1.75;
+  font-family:Georgia,"Times New Roman",serif;font-size:16.5px;margin:12px 0}
+.question{font-size:17.5px;font-weight:700;color:var(--text);margin:14px 0 10px}
+.opt{display:block;width:100%;text-align:left;margin:9px 0;padding:13px 16px;
+  background:var(--surface);color:var(--text);border:1.5px solid var(--border);
+  border-radius:12px;font-size:16px}
+.opt:hover{border-color:var(--primary);background:var(--surface2);color:var(--text)}
+.opt.sel{border-color:var(--primary);background:var(--primary-soft);
+  color:var(--text);font-weight:700}
+.opt .letter{display:inline-flex;width:26px;height:26px;border-radius:50%;
+  background:var(--surface2);color:var(--text);align-items:center;
+  justify-content:center;font-weight:800;margin-right:10px;font-size:13.5px}
+.opt.sel .letter{background:var(--primary);color:var(--primary-text)}
+.opt.correct{border-color:var(--ok);background:var(--ok-bg);color:var(--text)}
+.opt.incorrect{border-color:var(--bad);background:var(--bad-bg);color:var(--text)}
+.sheet{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.sheet button{width:38px;height:38px;padding:0;border-radius:9px;font-size:13px;
+  background:var(--surface2);color:var(--text);border:1px solid var(--border)}
+.sheet button.answered{background:var(--primary);color:var(--primary-text);border-color:var(--primary)}
+.sheet button.current{outline:3px solid var(--warn-border);outline-offset:1px}
+.sheet button.flagged{box-shadow:inset 0 -4px 0 var(--warn-border)}
+.explain{background:var(--warn-bg);color:var(--warn-text);
+  border-left:4px solid var(--warn-border);padding:12px 14px;
+  border-radius:8px;line-height:1.75;margin:12px 0}
+.explain b,.explain p{color:var(--warn-text)}
+.opt-notes{margin:10px 0;padding:0;list-style:none}
+.opt-notes li{padding:9px 12px;border-radius:9px;margin:7px 0;line-height:1.7;color:var(--text)}
+.opt-notes li.ok{background:var(--ok-bg)}
+.opt-notes li.bad{background:var(--bad-bg)}
+.correct{color:var(--ok);font-weight:700}
+.wrong{color:var(--bad);font-weight:700}
+.score-big{font-size:40px;font-weight:800;color:var(--primary)}
+
+/* 單字卡 */
+.flash-wrap{perspective:1200px;margin:16px 0}
+.flash{position:relative;min-height:250px;cursor:pointer;
+  transform-style:preserve-3d;transition:transform .5s}
+.flash.flipped{transform:rotateY(180deg)}
+.flash-face{position:absolute;inset:0;backface-visibility:hidden;
+  -webkit-backface-visibility:hidden;border-radius:16px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:10px;padding:24px;text-align:center;
+  background:var(--surface);color:var(--text);
+  border:1.5px solid var(--border);box-shadow:var(--shadow)}
+.flash-back{transform:rotateY(180deg);background:var(--primary-soft)}
+.flash .word{font-size:40px;font-weight:800;color:var(--text)}
+.flash .zh{font-size:26px;font-weight:700;color:var(--text)}
+.flash .example{font-size:16.5px;color:var(--text);max-width:560px}
+.grade-row{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+@media(max-width:560px){.grade-row{grid-template-columns:repeat(3,1fr)}}
+.grade-row button{padding:13px 8px;font-weight:700;border-radius:12px}
+.grade-again{background:var(--bad-bg);color:var(--text);border-color:var(--bad)}
+.grade-hard{background:var(--warn-bg);color:var(--warn-text);border-color:var(--warn-border)}
+.grade-good{background:var(--ok-bg);color:var(--text);border-color:var(--ok)}
+.grade-easy{background:var(--ok-bg);color:var(--text);border-color:var(--ok);font-weight:800}
+.grade-skip{background:transparent;color:var(--muted);border-color:var(--border)}
+
+/* 表格與清單 */
+table{width:100%;border-collapse:collapse}
+td,th{border-bottom:1px solid var(--border);padding:9px 8px;text-align:left;color:var(--text)}
+th{color:var(--muted);font-size:13.5px}
+.speak-btn{border-radius:999px;padding:4px 11px;font-size:14px}
+.root-word{font-size:21px;font-weight:800;color:var(--primary)}
+details.card summary{cursor:pointer;font-weight:700;color:var(--text);font-size:16.5px}
+.chart-wrap{overflow-x:auto}
+@media (max-width:600px){
+  .flash .word{font-size:32px}
+  .score-big{font-size:32px}
+  .card{padding:16px}
+}
+
+/* v3：進度三件套 / 標籤 / 查詞彈出 / 攻略 / 遊戲參數 */
+.trio{display:flex;gap:16px;flex-wrap:wrap;margin:8px 0 6px;color:var(--muted);font-size:14px}
+.trio b{color:var(--primary);font-size:16px}
+.chip{display:inline-block;background:var(--surface2);color:var(--text);border:1px solid var(--border);
+  border-radius:999px;padding:2px 10px;font-size:13px;margin:2px 0}
+.chip-adv{background:var(--warn-bg);color:var(--warn-text);border-color:var(--warn-border)}
+.lookup-pop{position:fixed;left:50%;transform:translateX(-50%);bottom:18px;z-index:60;
+  width:min(480px,calc(100vw - 32px));background:var(--surface);color:var(--text);
+  border:1.5px solid var(--primary);border-radius:14px;padding:16px 18px;box-shadow:var(--shadow)}
+.lookup-pop p{margin:6px 0;color:var(--text)}
+.lookup-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.lookup-head b{font-size:22px;color:var(--text)}
+.lookup-head .speak-btn{margin-left:auto}
+.lookup-head .speak-btn + .speak-btn{margin-left:0}
+.guide-step{border-top:1px solid var(--border);padding:14px 10px;border-radius:10px}
+.guide-step.step-hl{background:var(--warn-bg);outline:2px solid var(--warn-border)}
+.game-params{display:flex;gap:18px;flex-wrap:wrap;margin:14px 0}
+.game-params label{color:var(--text);font-weight:600}
+.game-params select{font:inherit;color:var(--text);background:var(--surface);
+  border:1px solid var(--border);border-radius:9px;padding:7px 10px;margin-left:6px}
+.root-card{cursor:pointer}
+.root-card .root-words{display:none}
+.root-card.open .root-words{display:block}
+.sheet button.right{background:var(--ok-bg);color:var(--text);border-color:var(--ok)}
+.sheet button.wrongbtn{background:var(--bad-bg);color:var(--text);border-color:var(--bad)}
+.opt:disabled{opacity:1;cursor:default}
+.opt.correct .letter{background:var(--ok);color:#fff}
+.opt.incorrect .letter{background:var(--bad);color:#fff}
+.instant{margin-top:14px}
+
+.level-filter{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:10px 0}.level-btn{border:1px solid var(--border);background:var(--surface2);color:var(--text);border-radius:999px;padding:4px 12px;cursor:pointer}.level-btn.active{outline:2px solid var(--primary);font-weight:700}.level-dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px}.level-badge{display:inline-block;color:#fff;border-radius:4px;padding:0 6px;font-size:.8em;margin-left:6px;vertical-align:middle}
+
+.unit-total{margin:4px 0;color:var(--muted);font-size:14px}.unit-total b{color:var(--primary);font-size:16px}.level-breakdown{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:4px 0 8px;font-size:14px;color:var(--muted)}.level-breakdown b{color:var(--text)}
+
+/* 快速衝刺 / 語法快手 */
+.swipe-card{border:2px solid var(--border);border-radius:16px;padding:28px 20px;margin:14px 0;background:var(--surface2);cursor:grab;touch-action:pan-y;user-select:none;transition:border-color .15s}
+.swipe-card:active{cursor:grabbing}
+.swipe-ok{border-color:var(--ok);background:var(--ok-bg)}
+.swipe-bad{border-color:var(--bad);background:var(--bad-bg)}
+
+/* 單字卡附圖（issue #9）：主題情境圖＋單字圖示 */
+.theme-art{display:block;width:100%;height:auto;border-radius:12px;margin:0 0 12px}
+.theme-art-banner{height:120px;object-fit:cover}
+.word-icon{font-size:52px;line-height:1.1}
+.word-icon-sm{font-size:20px;margin-right:6px;vertical-align:-3px}
+.flash-art{width:100%;max-width:420px}
+.flash-art .theme-art{margin:0}
+.word-art{display:block;width:100%;height:auto;background:transparent}
+.word-art-thumb{display:inline-block;width:72px;vertical-align:middle;margin-right:8px}
+.word-art-thumb .word-art{border-radius:8px}
