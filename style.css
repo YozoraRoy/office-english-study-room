@@ -369,3 +369,9 @@ details.card summary{font-size:var(--font-lg);min-height:var(--touch-min)}
   .nav-panel[hidden]{display:none}
   .nav-group-last .nav-panel{left:12px;right:12px}
 }
+
+/* 解答整句＋朗讀＋翻譯（#21） */
+.sentence-answer{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0;padding:10px 12px;background:var(--surface);border:1px solid var(--border);border-radius:10px}
+.sentence-text{font-weight:600;overflow-wrap:anywhere}
+.sentence-answer .sentence-speak{flex:none;min-height:44px;font-weight:700}
+.sentence-zh{flex-basis:100%;color:var(--muted)}
