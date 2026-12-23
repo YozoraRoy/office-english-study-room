@@ -375,3 +375,9 @@ details.card summary{font-size:var(--font-lg);min-height:var(--touch-min)}
 .sentence-text{font-weight:600;overflow-wrap:anywhere}
 .sentence-answer .sentence-speak{flex:none;min-height:44px;font-weight:700}
 .sentence-zh{flex-basis:100%;color:var(--muted)}
+
+.answer-word{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0;padding:10px 12px;background:var(--surface);border:1px solid var(--border);border-radius:10px}
+.answer-word-main{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.pos-inline{color:var(--muted);font-size:var(--font-sm)}
+.save-word-btn.saved{font-weight:700}
+.app-version{opacity:.75;font-size:var(--font-sm)}
