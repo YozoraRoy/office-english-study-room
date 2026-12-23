@@ -619,7 +619,7 @@ function instantHtml(q) {
   return `<div class="instant">
     <p class="${ok ? 'correct' : 'wrong'}">${ok ? '✓ 答對了' : `✗ 答錯，正確答案是 ${'ABCD'[q.answer]}. ${esc(q.options[q.answer])}`}</p>
     ${q.part <= 4 && q.prompt ? `<h3>聽力逐字稿</h3><div class="passage">${esc(q.prompt)}</div>` : ''}
-    <div class="explain"><b>解說：</b>${esc(q.explanation)}${questionSpeakHtml(q)}</div>
+    <div class="explain"><b>解說：</b>${esc(q.explanation)}${answerWordHtml(q.options[q.answer], questionSpeakText(q))}${questionSpeakHtml(q)}</div>
     ${coreChipsHtml([q.prompt, q.question, ...(q.options || [])].join(' '), 12)}
     ${guideLinkHtml(q)}
     <h3>逐選項說明</h3>${optionNotesHtml(q)}
@@ -698,7 +698,7 @@ function renderResult(score, byPart, filter) {
       <p>正確答案：<b>${'ABCD'[q.answer]}. ${esc(q.options[q.answer])}</b>
       ${test.answers[i] != null && !ok ? `　<span class="wrong">你選 ${'ABCD'[test.answers[i]]}. ${esc(q.options[test.answers[i]])}</span>` : ''}
       ${test.answers[i] == null ? '　<span class="wrong">（未作答）</span>' : ''}</p>
-      <div class="explain"><b>解說：</b>${esc(q.explanation)}${questionSpeakHtml(q)}</div>
+      <div class="explain"><b>解說：</b>${esc(q.explanation)}${answerWordHtml(q.options[q.answer], questionSpeakText(q))}${questionSpeakHtml(q)}</div>
       ${coreChipsHtml([q.prompt, q.question, ...(q.options || [])].join(' '), 12)}
       ${guideLinkHtml(q)}
       <h3>逐選項說明</h3>${optionNotesHtml(q)}
@@ -714,9 +714,9 @@ function savedWordsHtml() {
   const saved = store.get('savedWords', []);
   if (!saved.length) return '';
   return `<div class="card"><h3>生字庫（${saved.length} 詞）</h3>
-    <p class="muted">作答時選字收藏的單字，已加入間隔複習。</p>
+    <p class="muted">解答後加入或選字收藏的單字，已加入間隔複習，可反覆複習或匯出 Anki。</p><div class="btn-row"><button class="btn-primary" onclick="go('wordbook')">開啟生字本複習</button><button onclick="exportWordbookAnki()">🃏 匯出生字本 Anki CSV</button></div>
     <table><tr><th>單字</th><th>釋義</th><th></th></tr>
-    ${saved.map((w, i) => `<tr><td><b>${esc(w.word)}</b></td><td>${esc(w.zh)}</td>
+    ${saved.map((w, i) => `<tr><td><b>${esc(w.word)}</b><div class="muted small">${esc(wordPos(w))}</div></td><td>${esc(w.zh)}</td>
       <td><button class="speak-btn" title="單字發音" onclick="speak('${esc(w.word).replace(/'/g, "\\'")}')">🔊 單字</button>
       ${w.example ? `<button class="speak-btn" title="例句發音" onclick="speak(savedExample(${i}))">🔊 例句</button>` : ''}
       <button class="speak-btn" onclick="removeSaved(${i})">移除</button></td></tr>`).join('')}
@@ -893,7 +893,7 @@ function renderFlash() {
     el.innerHTML = `<div class="explain"><b>本輪完成 🎉</b>
       重來 ${srs.stats.again} · 困難 ${srs.stats.hard} · 良好 ${srs.stats.good} · 簡單 ${srs.stats.easy} · 跳過 ${srs.stats.skip}。
       重來的已在本輪稍後重現；跳過的不再排入複習。</div>
-      <div class="btn-row"><button class="btn-primary" onclick="${srs.kind === 'phrase' ? 'renderPhrases()' : 'renderVocab()'}">回${srs.kind === 'phrase' ? '片語' : '主題'}總覽</button></div>`;
+      <div class="btn-row"><button class="btn-primary" onclick="${srs.wordbook ? 'renderWordbook()' : srs.kind === 'phrase' ? 'renderPhrases()' : 'renderVocab()'}">回${srs.kind === 'phrase' ? '片語' : '主題'}總覽</button></div>`;
     return;
   }
   const w = srs.queue[srs.idx];
@@ -1091,7 +1091,7 @@ function grammarPick(gi, qi, j) {
   document.getElementById(`g${gi}q${qi}fb`).innerHTML = (ok
     ? `<p class="correct">✓ 正確：${'ABCD'[q[2]]}. ${esc(q[1][q[2]])}，符合本單元「${esc(D.grammar[gi].title)}」的規則。</p>`
     : `<p class="wrong">✗ 不對，你選 ${'ABCD'[j]}. ${esc(q[1][j])}；正確是 ${'ABCD'[q[2]]}. ${esc(q[1][q[2]])}。回看上方講解的規則再想一次。</p>`)
-    + sentenceAnswerHtml(fillBlank(q[0], q[1][q[2]]), '朗讀完整句');
+    + answerWordHtml(q[1][q[2]], fillBlank(q[0], q[1][q[2]])) + sentenceAnswerHtml(fillBlank(q[0], q[1][q[2]]), '朗讀完整句');
 }
 
 /* ---------- 字根 ---------- */
@@ -1279,7 +1279,7 @@ function renderWrong() {
       <p class="question">${esc(q.question)}</p>
       <p>正確答案：<b>${'ABCD'[q.answer]}. ${esc(q.options[q.answer])}</b>
       ${q.your != null ? `　<span class="wrong">你選 ${'ABCD'[q.your]}. ${esc(q.options[q.your])}</span>` : ''}</p>
-      <div class="explain"><b>解說：</b>${esc(q.explanation)}${questionSpeakHtml(q)}</div>
+      <div class="explain"><b>解說：</b>${esc(q.explanation)}${answerWordHtml(q.options[q.answer], questionSpeakText(q))}${questionSpeakHtml(q)}</div>
       ${coreChipsHtml([q.prompt, q.question, ...(q.options || [])].join(' '), 12)}
       ${guideLinkHtml(q)}
       <details><summary>逐選項說明</summary>${optionNotesHtml(q)}</details>
@@ -1495,7 +1495,7 @@ function ftPick(j) {
   document.getElementById('ftExplain').innerHTML = `
     <div class="explain"><b>${ok ? '✓ 答對' : j < 0 ? '⏱ 超時' : '✗ 答錯'}。</b>
     正確答案：<b>${'ABCD'[ft.curAns]}. ${esc(q.options[0])}</b>
-    ${sentenceAnswerHtml(ftFull, '朗讀完整句', q.sentenceZh || sentenceZhOf(fillBlank(q.q, q.options ? q.options[0] : '')) || (String(q.mode||'').includes('核心') ? '' : q.zh))}
+    ${answerWordHtml(q.options[0], ftFull)}${sentenceAnswerHtml(ftFull, '朗讀完整句', q.sentenceZh || sentenceZhOf(fillBlank(q.q, q.options ? q.options[0] : '')) || (String(q.mode||'').includes('核心') ? '' : q.zh))}
     💡 觀念解析：${esc(q.explain)}</div>
     <div class="btn-row"><button class="btn-primary" onclick="ft.idx++;ftNext()">${ft.idx + 1 >= ft.qs.length ? '看結果' : '下一題'}</button></div>`;
 }
@@ -1503,7 +1503,7 @@ function ftCardHtml(q, i, histMode) {
   const opts = q.options;
   return `<div class="card"><div class="q-head"><span class="tag">Mode: ${esc(q.mode)}</span>
     <span class="tag">Level: ${q.level}</span>${q.status === 'pending' ? '<span class="tag">待考</span>' : ''}</div>
-    ${sentenceAnswerHtml(fillBlank(q.q, opts[0]), '朗讀完整句', q.sentenceZh || sentenceZhOf(fillBlank(q.q, q.options ? q.options[0] : '')) || (String(q.mode||'').includes('核心') ? '' : q.zh))}
+    ${answerWordHtml(opts[0], fillBlank(q.q, opts[0]))}${sentenceAnswerHtml(fillBlank(q.q, opts[0]), '朗讀完整句', q.sentenceZh || sentenceZhOf(fillBlank(q.q, q.options ? q.options[0] : '')) || (String(q.mode||'').includes('核心') ? '' : q.zh))}
     <div class="explain">💡 觀念解析<br>${esc(q.explain)}</div>
     ${opts.map((o, j) => `<p class="${j === 0 ? 'correct' : 'muted'}">(${'ABCD'[j]}) ${esc(o)}${j === 0 ? ' ✓' : ''}</p>`).join('')}
     ${histMode ? `<div class="btn-row"><button onclick="ftRemove(${i})">移除錯題</button>
@@ -2192,3 +2192,90 @@ views.shadowing = renderShadowing;
 
 
 window.__studyTest = { normalizeDictation, dictationDiff, computeStreak, csvCell, ankiCsv, localDateKey, parseCustomSentences, sanitizeCustomSentences, speechScore };
+
+/* ===== 階段 #22：解答生字列 / 生字本（Anki 清單） ===== */
+const APP_VERSION = 'v2026.12.23-22';
+function wordPos(w) {
+  const keep = srs; srs = null;
+  try { return posLabel(w) || ''; } finally { srs = keep; }
+}
+function savedWordList() { return store.get('savedWords', []); }
+function isSavedWord(word) { return savedWordList().some(x => x.word === word); }
+function answerWordHtml(raw, example) {
+  const clean = String(raw || '').trim();
+  if (!clean || clean.split(/\s+/).length > 3) return '';
+  const hit = lookupWord(clean);
+  if (!hit) return '';
+  const saved = isSavedWord(hit.word);
+  return `<div class="answer-word"><span class="answer-word-main"><b>${esc(hit.word)}</b>` +
+    `${wordPos(hit) ? `<span class="pos-inline">${esc(wordPos(hit))}</span>` : ''}` +
+    `<span>${esc(hit.zh)}</span></span>` +
+    `<button type="button" class="speak-btn" title="單字發音" aria-label="聽 ${esc(hit.word)} 發音" data-word="${esc(encodeURIComponent(hit.word))}" onclick="speakWordBtn(event,this)">🔊</button>` +
+    `<button type="button" class="speak-btn save-word-btn${saved ? ' saved' : ''}" data-word="${esc(encodeURIComponent(hit.word))}" data-example="${esc(encodeURIComponent(example || hit.example || ''))}" onclick="toggleSavedWord(event,this)">${saved ? '✓ 已在生字本' : '＋ 加入生字本'}</button></div>`;
+}
+function speakWordBtn(event, el) {
+  if (event) event.stopPropagation();
+  try { speak(decodeURIComponent(el.dataset.word || '')); } catch (e) { speak(el.dataset.word || ''); }
+}
+function toggleSavedWord(event, el) {
+  if (event) event.stopPropagation();
+  let word = '', example = '';
+  try { word = decodeURIComponent(el.dataset.word || ''); example = decodeURIComponent(el.dataset.example || ''); } catch (e) {}
+  const hit = lookupWord(word); if (!hit) return;
+  let saved = savedWordList();
+  if (saved.some(x => x.word === hit.word)) {
+    saved = saved.filter(x => x.word !== hit.word);
+    el.textContent = '＋ 加入生字本'; el.classList.remove('saved');
+  } else {
+    saved.push({ word: hit.word, pos: wordPos(hit), zh: hit.zh, example: example || hit.example || '', level: hit.level || 0, theme: hit.theme || '' });
+    const s = store.get('srs', {});
+    if (!s[hit.word]) { s[hit.word] = { interval: 1, due: Date.now(), seen: 0 }; store.set('srs', s); }
+    el.textContent = '✓ 已在生字本'; el.classList.add('saved');
+    if (typeof logActivity === 'function') logActivity('wordbook', 1);
+  }
+  store.set('savedWords', saved);
+}
+function wordbookAnkiCsv() {
+  const rows = [['Front', 'Back', 'Tags']];
+  savedWordList().forEach(w => rows.push([w.word,
+    [wordPos(w), w.zh, w.example || ''].filter(Boolean).join('\n'),
+    'office-english wordbook ' + String(w.theme || '').replace(/\s+/g, '_')]));
+  return '\uFEFF' + rows.map(r => r.map(csvCell).join(',')).join('\r\n');
+}
+function exportWordbookAnki() {
+  if (!savedWordList().length) { alert('生字本還是空的，先在解答後加入單字。'); return; }
+  downloadFile('office-english-wordbook-anki.csv', wordbookAnkiCsv(), 'text/csv;charset=utf-8');
+}
+function renderWordbook() {
+  const saved = savedWordList();
+  const s = store.get('srs', {});
+  const due = saved.filter(w => !s[w.word] || s[w.word].due <= Date.now()).length;
+  main.innerHTML = `<div class="card"><h2>生字本（${saved.length} 詞）</h2>
+    <p class="muted">你自己加入的詞組，間隔複習（SRS）反覆練；到期 ${due} 詞。</p>
+    <div class="btn-row">
+      ${saved.length ? '<button class="btn-primary" onclick="startWordbookSrs()">開始複習生字本</button>' : ''}
+      <button onclick="exportWordbookAnki()">🃏 匯出 Anki CSV（生字本）</button>
+    </div><div id="srsArea"></div></div>
+    ${saved.length ? `<div class="card"><table><tr><th>單字</th><th>詞性 / 釋義</th><th>例句</th><th></th></tr>
+      ${saved.map((w, i) => `<tr><td><b>${esc(w.word)}</b></td>
+        <td>${wordPos(w) ? esc(wordPos(w)) + '<br>' : ''}${esc(w.zh)}</td>
+        <td>${w.example ? sentenceAnswerHtml(w.example, '朗讀例句') : ''}</td>
+        <td><button class="speak-btn" title="單字發音" onclick="speak(savedWordList()[${i}].word)">🔊</button>
+        <button class="speak-btn" onclick="removeWordbook(${i})">移除</button></td></tr>`).join('')}
+      </table></div>`
+    : '<div class="card"><p class="muted">尚無生字。快速衝刺或模擬試題解答後，點「＋ 加入生字本」就會收進來。</p></div>'}`;
+}
+function removeWordbook(i) {
+  const saved = savedWordList(); saved.splice(i, 1); store.set('savedWords', saved); renderWordbook();
+}
+function startWordbookSrs() {
+  const s = store.get('srs', {});
+  let pool = savedWordList().map(w => ({ ...w, theme: '生字本', vi: -1 }));
+  pool.sort((a, b) => ((s[a.word]?.due || 0) - (s[b.word]?.due || 0)));
+  pool = pool.filter(w => !s[w.word]?.skipped);
+  if (!pool.length) { alert('生字本沒有可複習的單字。'); return; }
+  srs = { queue: pool.slice(0, 20), idx: 0, flipped: false, stats: { again: 0, hard: 0, good: 0, easy: 0, skip: 0 }, kind: 'vocab', wordbook: true };
+  renderFlash();
+  document.getElementById('srsArea').scrollIntoView({ behavior: 'smooth' });
+}
+views.wordbook = renderWordbook;
