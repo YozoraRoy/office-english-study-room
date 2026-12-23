@@ -21,17 +21,35 @@
   </div>
   <nav class="nav" id="nav" aria-label="主要導覽">
     <button type="button" data-view="home">首頁</button>
-    <button type="button" data-view="test">模擬試題</button>
-    <button type="button" data-view="vocab">單字卡</button>
-    <button type="button" data-view="phrases">固定片語</button>
-    <button type="button" data-view="grammar">核心文法</button>
-    <button type="button" data-view="roots">字根</button>
-    <button type="button" data-view="game">小遊戲</button>
-    <button type="button" data-view="fasttrack">快速衝刺</button>
-    <button type="button" data-view="swiper">語法快手</button>
-    <button type="button" data-view="guides">攻略</button>
-    <button type="button" data-view="wrong">錯題本</button>
-    <button type="button" data-view="scores">成績分析</button>
+    <div class="nav-group">
+      <button type="button" class="nav-group-btn" aria-expanded="false" aria-controls="navPanelLearn">學習 <span aria-hidden="true">▾</span></button>
+      <div class="nav-panel" id="navPanelLearn" hidden>
+        <button type="button" data-view="vocab">單字卡</button>
+        <button type="button" data-view="phrases">固定片語</button>
+        <button type="button" data-view="grammar">核心文法</button>
+        <button type="button" data-view="roots">字根</button>
+        <button type="button" data-view="guides">攻略</button>
+      </div>
+    </div>
+    <div class="nav-group">
+      <button type="button" class="nav-group-btn" aria-expanded="false" aria-controls="navPanelPractice">練習 <span aria-hidden="true">▾</span></button>
+      <div class="nav-panel" id="navPanelPractice" hidden>
+        <button type="button" data-view="test">模擬試題</button>
+        <button type="button" data-view="dictation">聽寫</button>
+        <button type="button" data-view="shadowing">跟讀</button>
+        <button type="button" data-view="fasttrack">快速衝刺</button>
+        <button type="button" data-view="swiper">語法快手</button>
+        <button type="button" data-view="game">小遊戲</button>
+      </div>
+    </div>
+    <div class="nav-group nav-group-last">
+      <button type="button" class="nav-group-btn" aria-expanded="false" aria-controls="navPanelRecords">紀錄 <span aria-hidden="true">▾</span></button>
+      <div class="nav-panel" id="navPanelRecords" hidden>
+        <button type="button" data-view="wrong">錯題本</button>
+        <button type="button" data-view="scores">成績分析</button>
+        <button type="button" data-view="stats">學習紀錄</button>
+      </div>
+    </div>
   </nav>
 </header>
 <main id="main" class="main"></main>
