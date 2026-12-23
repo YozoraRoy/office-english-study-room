@@ -619,6 +619,7 @@ let levelFilter=store.get('levelFilter',0);
 let rootsOnlyCore = false;
 function toggleRootsOnlyCore() { rootsOnlyCore = !rootsOnlyCore; renderRoots(); }
 function levelBadge(l){const m=LEVELS.find(x=>x.n===l);return m?`<span class="level-badge" style="background:${m.color}" title="${m.name}色 ${m.range}">${m.name}</span>`:'';}
+function levelCorner(l){const m=LEVELS.find(x=>x.n===l);return m?`<span class="level-corner" style="background:${m.color}" title="難度：${m.name}色 ${m.range}" aria-label="難度 ${m.name}色">${m.name}</span>`:'';}
 function levelFilterHtml(pool){
   const counts=[0,0,0,0,0,0]; pool.forEach(w=>{counts[0]++; if(w.level)counts[w.level]++;});
   const btn=(n,label)=>`<button class="level-btn${levelFilter===n?' active':''}" onclick="setLevelFilter(${n})">${label} ${counts[n]}</button>`;
@@ -771,15 +772,18 @@ function renderFlash() {
     <div class="progress-track"><div class="progress-fill" style="width:${srs.idx / srs.queue.length * 100}%"></div></div>
     <div class="flash-wrap"><div class="flash${srs.flipped ? ' flipped' : ''}" onclick="flipCard()">
       <div class="flash-face">
+        ${levelCorner(w.level)}
         ${srs.kind==='vocab'&&w.vi>=0?`<div class="flash-art">${wordArt(w,w.vi)}</div>`:''}
-        <div class="word">${esc(w.word)}${levelBadge(w.level)}</div>
+        <div class="word">${esc(w.word)}</div>
+        ${w.example?`<div class="example"><span class="example-label">例句</span>${esc(w.example)}</div>`:''}
         <button class="speak-btn" onclick="event.stopPropagation();speak('${esc(w.word).replace(/'/g, "\\'")}')">🔊 發音</button>
         <div class="muted small">點卡片翻面看釋義</div>
       </div>
       <div class="flash-face flash-back">
+        ${levelCorner(w.level)}
         <div class="word-icon" aria-hidden="true">${srs.kind==='vocab'?wordIcon(w,w.vi):'🔗'}</div>
         <div class="zh">${esc(w.zh)}</div>
-        <div class="example">${esc(w.example)}</div>
+        ${w.example?`<div class="example"><span class="example-label">例句</span>${esc(w.example)}</div>`:''}
         <button class="speak-btn" onclick="event.stopPropagation();speak(srs.queue[srs.idx].word)">🔊 單字發音</button>
         <button class="speak-btn" onclick="event.stopPropagation();speak(srs.queue[srs.idx].example)">🔊 朗讀例句</button>
       </div>
