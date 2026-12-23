@@ -1533,3 +1533,266 @@ const views = {
   wrong: renderWrong, scores: renderScores, guides: renderGuides
 };
 go('home');
+
+/* ===== 階段 #16：聽寫 / 學習統計 / 匯出匯入 / Anki（附加模組） ===== */
+function localDateKey(d) {
+  const x = d ? new Date(d) : new Date();
+  return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0');
+}
+function logActivity(type, n) {
+  try {
+    const log = store.get('activityLog', {});
+    const k = localDateKey();
+    if (!log[k]) log[k] = { total: 0, byType: {} };
+    log[k].total += (n || 1);
+    log[k].byType[type] = (log[k].byType[type] || 0) + (n || 1);
+    store.set('activityLog', log);
+  } catch (e) { /* 統計失敗不阻斷練習 */ }
+}
+function computeStreak(log, todayKey) {
+  const dayMs = 86400000;
+  const parse = k => { const p = k.split('-').map(Number); return Date.UTC(p[0], p[1] - 1, p[2]); };
+  const keyOf = t => { const d = new Date(t); return d.getUTCFullYear() + '-' + String(d.getUTCMonth() + 1).padStart(2, '0') + '-' + String(d.getUTCDate()).padStart(2, '0'); };
+  let t = parse(todayKey);
+  if (!log[todayKey] || !log[todayKey].total) t -= dayMs; /* 今日未練：以昨日為準不斷鏈 */
+  let streak = 0;
+  while (log[keyOf(t)] && log[keyOf(t)].total > 0) { streak++; t -= dayMs; }
+  return streak;
+}
+const ACTIVITY_LABELS = { srs: '單字/片語卡', dictation: '聽寫', test: '模擬試題', grammar: '文法', game: '單字快答', fasttrack: '快速衝刺', swiper: '語法快手' };
+[['gradeSrs', 'srs'], ['pick', 'test'], ['grammarPick', 'grammar'], ['gamePick', 'game'], ['ftPick', 'fasttrack'], ['swPick', 'swiper']]
+  .forEach(([name, type]) => {
+    if (typeof window[name] === 'function' && !window[name].__activityWrapped) {
+      const orig = window[name];
+      const wrapped = function () { logActivity(type); return orig.apply(this, arguments); };
+      wrapped.__activityWrapped = true;
+      window[name] = wrapped;
+    }
+  });
+
+/* ----- 聽寫 ----- */
+const CONTRACTIONS = { "don't": 'do not', "doesn't": 'does not', "didn't": 'did not', "can't": 'cannot', "won't": 'will not', "isn't": 'is not', "aren't": 'are not', "wasn't": 'was not', "weren't": 'were not', "haven't": 'have not', "hasn't": 'has not', "i'm": 'i am', "it's": 'it is', "that's": 'that is', "we're": 'we are', "they're": 'they are', "you're": 'you are', "i'll": 'i will', "we'll": 'we will', "i've": 'i have', "we've": 'we have', "let's": 'let us' };
+function normalizeDictation(s) {
+  let t = String(s || '').toLowerCase().replace(/[’‘]/g, "'").replace(/[-–—]/g, ' ');
+  Object.keys(CONTRACTIONS).forEach(k => { t = t.split(k).join(CONTRACTIONS[k]); });
+  return t.replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
+}
+function dictationDiff(expected, input) {
+  const a = normalizeDictation(expected).split(' ').filter(Boolean);
+  const b = normalizeDictation(input).split(' ').filter(Boolean);
+  const dp = Array.from({ length: a.length + 1 }, () => new Array(b.length + 1).fill(0));
+  for (let i = a.length - 1; i >= 0; i--) for (let j = b.length - 1; j >= 0; j--)
+    dp[i][j] = a[i] === b[j] ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j], dp[i][j + 1]);
+  const out = []; let i = 0, j = 0;
+  while (i < a.length && j < b.length) {
+    if (a[i] === b[j]) { out.push({ word: a[i], ok: true }); i++; j++; }
+    else if (dp[i + 1][j] >= dp[i][j + 1]) { out.push({ word: a[i], ok: false, kind: 'missed' }); i++; }
+    else { out.push({ word: b[j], ok: false, kind: 'extra' }); j++; }
+  }
+  while (i < a.length) out.push({ word: a[i++], ok: false, kind: 'missed' });
+  while (j < b.length) out.push({ word: b[j++], ok: false, kind: 'extra' });
+  return out;
+}
+let dict = null;
+function dictationPool(mode) {
+  if (mode === 'word') return D.vocab.flatMap(v => v.words.map(w => ({ text: w.word, zh: w.zh, hint: w.example })));
+  return [
+    ...D.vocab.flatMap(v => v.words.map(w => ({ text: w.example, zh: w.word + '：' + w.zh }))),
+    ...allPhrases().map(p => ({ text: p.example, zh: p.phrase + '：' + p.zh }))
+  ].filter(x => x.text);
+}
+function renderDictation() {
+  main.innerHTML = `<div class="card"><h2>🎧 聽寫模式</h2>
+    <p class="muted">聽例句或單字，打字寫下來。比對會忽略大小寫與標點，縮寫（don't / do not）都算對。</p>
+    ${voiceControlsHtml()}
+    <div class="btn-row">
+      <button class="btn-primary" onclick="startDictation('sentence')">例句聽寫</button>
+      <button onclick="startDictation('word')">單字聽寫</button>
+    </div>
+    <div id="dictArea"></div></div>`;
+}
+function startDictation(mode) {
+  const pool = dictationPool(mode).sort(() => Math.random() - 0.5);
+  dict = { mode, pool, idx: 0, correct: 0, done: 0, streak: 0, best: 0, locked: false, hintShown: false };
+  dictNext(true);
+}
+function dictCurrent() { return dict.pool[dict.idx % dict.pool.length]; }
+function dictNext(autoPlay) {
+  if (!dict) return;
+  dict.locked = false; dict.hintShown = false;
+  const cur = dictCurrent();
+  const words = normalizeDictation(cur.text).split(' ').filter(Boolean);
+  document.getElementById('dictArea').innerHTML = `
+    <div class="q-head" style="margin-top:16px"><span class="tag">${dict.mode === 'word' ? '單字' : '例句'}聽寫</span>
+    <span>已完成 ${dict.done} 題 · 答對 ${dict.correct} · 連對 ${dict.streak}</span></div>
+    <div class="dict-card">
+      <div class="btn-row" style="justify-content:center;margin-top:0">
+        <button class="btn-primary" onclick="speak(dictCurrent().text)">🔊 播放</button>
+        <button onclick="speak(dictCurrent().text, 0.6)">🐢 慢速重播</button>
+        <button onclick="dictHint()">💡 提示</button>
+      </div>
+      <p class="muted small" id="dictHint" style="text-align:center">共 ${words.length} 個字</p>
+      <textarea id="dictInput" class="dict-input" rows="2" placeholder="在這裡打你聽到的英文…" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
+      <div class="btn-row" style="justify-content:center">
+        <button class="btn-primary" id="dictCheckBtn" onclick="dictCheck()">對答案</button>
+        <button onclick="dictSkip()">跳過</button>
+      </div>
+      <div id="dictResult"></div>
+    </div>`;
+  const input = document.getElementById('dictInput');
+  input.focus();
+  input.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); dict.locked ? dictAdvance() : dictCheck(); } });
+  if (autoPlay) speak(cur.text);
+}
+function dictHint() {
+  if (!dict || dict.hintShown) return;
+  dict.hintShown = true;
+  const words = normalizeDictation(dictCurrent().text).split(' ').filter(Boolean);
+  document.getElementById('dictHint').textContent = '提示：' + words.map(w => w[0] + '·'.repeat(Math.max(0, w.length - 1))).join(' ');
+}
+function dictCheck() {
+  if (!dict || dict.locked) return;
+  const cur = dictCurrent();
+  const input = document.getElementById('dictInput').value;
+  if (!input.trim()) { document.getElementById('dictInput').focus(); return; }
+  dict.locked = true; dict.done++;
+  const ok = normalizeDictation(input) === normalizeDictation(cur.text);
+  if (ok) { dict.correct++; dict.streak++; dict.best = Math.max(dict.best, dict.streak); } else dict.streak = 0;
+  logActivity('dictation');
+  const diff = dictationDiff(cur.text, input);
+  document.getElementById('dictResult').innerHTML = `
+    <div class="explain"><b>${ok ? '✓ 完全正確！' : '✗ 有差異，逐字對照如下（紅字為漏寫/多寫）'}</b>
+    <p class="dict-diff">${diff.map(d => d.ok ? esc(d.word) : `<span class="dict-bad">${esc(d.word)}</span>`).join(' ')}</p>
+    <p>原句：${esc(cur.text)}<br><span class="muted">${esc(cur.zh)}</span></p></div>
+    <div class="btn-row" style="justify-content:center"><button class="btn-primary" onclick="dictAdvance()">下一題（Enter）</button></div>`;
+  document.getElementById('dictCheckBtn').disabled = true;
+}
+function dictSkip() { if (dict && !dict.locked) { dict.done++; dict.streak = 0; logActivity('dictation'); dictAdvance(); } }
+function dictAdvance() { if (!dict) return; dict.idx++; dictNext(true); }
+
+/* ----- 匯出 / 匯入 / Anki ----- */
+function downloadFile(name, content, type) {
+  const blob = new Blob([content], { type: type || 'application/octet-stream' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+const PROGRESS_KEYS = ['accent','answerMode','autoSpeak','ftWrong','gameExcluded','gameSpeakFeedback','grammarProgress','levelFilter','phraseSrs','rootsSeen','savedWords','scores','shuffleOptions','srs','theme','voiceRate','wrong','activityLog'];
+function exportProgress() {
+  const data = {};
+  PROGRESS_KEYS.forEach(k => {
+    const raw = localStorage.getItem(k);
+    if (raw === null) return;
+    try { data[k] = JSON.parse(raw); } catch (e) { data[k] = raw; }
+  });
+  const payload = { app: 'office-english-study-room', version: 1, exportedAt: new Date().toISOString(), data };
+  downloadFile('english-study-progress-' + localDateKey() + '.json', JSON.stringify(payload, null, 2), 'application/json');
+}
+function importProgressFile(input) {
+  const file = input.files && input.files[0];
+  if (!file) return;
+  file.text().then(text => {
+    let payload;
+    try { payload = JSON.parse(text); } catch (e) { alert('匯入失敗：不是有效的 JSON 檔案，未覆寫任何進度。'); return; }
+    if (!payload || payload.app !== 'office-english-study-room' || !payload.data || typeof payload.data !== 'object') {
+      alert('匯入失敗：不是本站匯出的進度檔，未覆寫任何進度。'); return;
+    }
+    const entries = Object.entries(payload.data).filter(([k]) => PROGRESS_KEYS.includes(k));
+    if (!entries.length) { alert('匯入失敗：備份檔沒有可匯入的進度項目，未覆寫任何進度。'); return; }
+    if (!confirm('確定匯入？目前的學習進度將被這份備份取代（共 ' + entries.length + ' 項）。')) return;
+    PROGRESS_KEYS.forEach(k => localStorage.removeItem(k));
+    entries.forEach(([k, v]) => localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v)));
+    alert('匯入完成，頁面將重新整理。');
+    location.reload();
+  }).catch(() => alert('匯入失敗：讀取檔案錯誤，未覆寫任何進度。'));
+  input.value = '';
+}
+function csvCell(s) { return '"' + String(s ?? '').replace(/"/g, '""') + '"'; }
+function ankiCsv() {
+  const rows = [['Front', 'Back', 'Tags']];
+  D.vocab.forEach(v => v.words.forEach(w =>
+    rows.push([w.word, w.zh + (w.example ? '\n' + w.example : ''), 'office-english ' + String(v.theme || '').replace(/\s+/g, '_')])));
+  allPhrases().forEach(p =>
+    rows.push([p.phrase, p.zh + (p.example ? '\n' + p.example : ''), 'office-english phrase ' + String(p.category || '').replace(/\s+/g, '_')]));
+  return '﻿' + rows.map(r => r.map(csvCell).join(',')).join('\r\n');
+}
+function exportAnki() { downloadFile('office-english-anki.csv', ankiCsv(), 'text/csv;charset=utf-8'); }
+
+/* ----- 學習紀錄頁 ----- */
+function renderStats() {
+  const log = store.get('activityLog', {});
+  const todayKey = localDateKey();
+  const streak = computeStreak(log, todayKey);
+  const todayTotal = (log[todayKey] || {}).total || 0;
+  const totalAll = Object.values(log).reduce((s, d) => s + (d.total || 0), 0);
+  const days = [];
+  for (let i = 13; i >= 0; i--) {
+    const d = new Date(); d.setDate(d.getDate() - i);
+    const k = localDateKey(d);
+    days.push({ k, label: (d.getMonth() + 1) + '/' + d.getDate(), total: (log[k] || {}).total || 0 });
+  }
+  const maxDay = Math.max(1, ...days.map(d => d.total));
+  const byType = {};
+  Object.values(log).forEach(d => Object.entries(d.byType || {}).forEach(([t, n]) => byType[t] = (byType[t] || 0) + n));
+  const typeRows = Object.entries(byType).sort((a, b) => b[1] - a[1])
+    .map(([t, n]) => ({ label: ACTIVITY_LABELS[t] || t, correct: n, total: Math.max(1, totalAll) }));
+  main.innerHTML = `
+  <div class="stat-row">
+    <div class="stat"><div class="num">🔥 ${streak} 天</div><div class="label">連續學習天數</div></div>
+    <div class="stat"><div class="num">${todayTotal}</div><div class="label">今日練習動作</div></div>
+    <div class="stat"><div class="num">${totalAll}</div><div class="label">累計練習動作</div></div>
+  </div>
+  <div class="card"><h2>近 14 天</h2>
+    <div class="activity-chart">${days.map(d => `
+      <div class="activity-col" title="${d.k}：${d.total}">
+        <div class="activity-bar" style="height:${Math.max(3, Math.round(d.total / maxDay * 100))}%"></div>
+        <div class="activity-label">${d.label}</div>
+      </div>`).join('')}</div>
+    ${totalAll ? '' : '<p class="muted">還沒有紀錄。完成任一練習（單字卡、聽寫、測驗…）就會開始累積。</p>'}
+  </div>
+  ${typeRows.length ? `<div class="card"><h2>練習類型分布</h2>${barsHtml(typeRows)}</div>` : ''}
+  <div class="card"><h2>進度備份與匯出</h2>
+    <p class="muted">進度只存在這台裝置的瀏覽器。換裝置或清瀏覽器資料前，先匯出備份。</p>
+    <div class="btn-row">
+      <button class="btn-primary" onclick="exportProgress()">⬇ 匯出進度 JSON</button>
+      <label class="btn-like">⬆ 匯入進度 JSON<input type="file" accept=".json,application/json" hidden onchange="importProgressFile(this)"></label>
+      <button onclick="exportAnki()">🃏 匯出 Anki CSV（單字＋片語）</button>
+    </div>
+    <p class="muted small">Anki CSV 欄位為 Front / Back / Tags，匯入 Anki 時對應到卡片正反面即可。</p>
+  </div>`;
+}
+
+/* ----- 入口整合（導覽＋首頁） ----- */
+views.dictation = renderDictation;
+views.stats = renderStats;
+(function addNavEntries() {
+  const nav = document.getElementById('nav');
+  if (!nav) return;
+  [['dictation', '聽寫'], ['stats', '學習紀錄']].forEach(([view, label]) => {
+    if (nav.querySelector('[data-view="' + view + '"]')) return;
+    const b = document.createElement('button');
+    b.type = 'button'; b.dataset.view = view; b.textContent = label;
+    b.onclick = () => go(view);
+    nav.appendChild(b);
+  });
+})();
+(function wrapHome() {
+  const orig = views.home;
+  views.home = function () {
+    orig();
+    const log = store.get('activityLog', {});
+    const streak = computeStreak(log, localDateKey());
+    const todayTotal = (log[localDateKey()] || {}).total || 0;
+    main.insertAdjacentHTML('afterbegin', `
+      <div class="card home-strip">
+        <div class="home-strip-main"><b>🔥 連續學習 ${streak} 天</b><span class="muted"> · 今日已練習 ${todayTotal} 次</span></div>
+        <div class="btn-row" style="margin-top:0">
+          <button class="btn-primary" onclick="go('dictation')">🎧 聽寫練習</button>
+          <button onclick="go('stats')">學習紀錄 / 備份</button>
+        </div>
+      </div>`);
+  };
+  if (currentView === 'home') views.home();
+})();
+window.__studyTest = { normalizeDictation, dictationDiff, computeStreak, csvCell, ankiCsv, localDateKey };
