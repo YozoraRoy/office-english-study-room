@@ -4,23 +4,33 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="light dark">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
 <title>上班族英文自習室</title>
-<link rel="stylesheet" href="style.css?v=20261224-29">
+<link rel="stylesheet" href="style.css?v=20261224-30">
 </head>
 <body>
 <header class="topbar">
   <div class="topbar-inner">
-    <div class="brand">
-      <div class="brand-mark" aria-hidden="true">英</div>
+    <a class="brand" href="#home" aria-label="回首頁">
+      <div class="brand-mark" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" aria-hidden="true" focusable="false">
+<defs><linearGradient id="brandBg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0891b2"/><stop offset="1" stop-color="#0d9488"/></linearGradient></defs>
+<rect width="100" height="100" rx="24" fill="url(#brandBg)"/>
+<path d="M38 14 L50 34 L62 14" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="50" cy="35" r="5" fill="#f59e0b"/>
+<rect x="26" y="38" width="48" height="48" rx="7" fill="#fff"/>
+<text x="50" y="62" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="21" font-weight="700" fill="#172b63">Aa</text>
+<rect x="36" y="70" width="28" height="5" rx="2.5" fill="#94c5ff"/>
+<rect x="42" y="78" width="16" height="4" rx="2" fill="#cbe1f5"/>
+</svg></div>
       <div>
-        <div class="brand-name">上班族英文自習室</div>
+        <div class="brand-name"><span class="brand-accent">上班族</span>英文自習室</div>
         <div class="brand-sub">職場英文原創練習 · 非官方試題</div>
       </div>
-    </div>
+    </a>
     <button id="themeBtn" class="theme-btn" type="button" aria-label="切換淺色或深色模式">🌙</button>
   </div>
   <nav class="nav" id="nav" aria-label="主要導覽">
-    <button type="button" data-view="home">首頁</button>
+    <button type="button" class="nav-home" data-view="home">首頁</button>
     <button type="button" data-view="wordbook">生字本</button>
     <div class="nav-group">
       <button type="button" class="nav-group-btn" aria-expanded="false" aria-controls="navPanelLearn">學習 <span aria-hidden="true">▾</span></button>
@@ -54,8 +64,8 @@
   </nav>
 </header>
 <main id="main" class="main"></main>
-<footer class="footer">進度保存在本機瀏覽器（localStorage），換裝置不會同步。聽力使用瀏覽器語音朗讀，建議 Chrome / Edge。<br>TOEIC 為 ETS 註冊商標；本站為獨立原創練習工具，與 ETS 及任何第三方平台無關聯、未經背書，題目、例句與解析皆為原創，非官方試題。<br><span class="app-version">版本 v2026.12.24-29</span></footer>
-<script src="data.js?v=20261224-29"></script>
-<script src="app.js?v=20261224-29"></script>
+<footer class="footer">進度保存在本機瀏覽器（localStorage），換裝置不會同步。聽力使用瀏覽器語音朗讀，建議 Chrome / Edge。<br>TOEIC 為 ETS 註冊商標；本站為獨立原創練習工具，與 ETS 及任何第三方平台無關聯、未經背書，題目、例句與解析皆為原創，非官方試題。<br><span class="app-version">版本 v2026.12.24-30</span></footer>
+<script src="data.js?v=20261224-30"></script>
+<script src="app.js?v=20261224-30"></script>
 </body>
 </html>

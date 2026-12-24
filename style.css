@@ -413,3 +413,13 @@ details.card summary{font-size:var(--font-lg);min-height:var(--touch-min)}
 .extra-chip .extra-save{font-weight:800}
 .extra-usage{font-size:var(--font-sm);line-height:1.6;overflow-wrap:anywhere}
 @media(max-width:480px){.extra-chip{padding-left:10px}.word-extra{max-width:100%}}
+
+/* 品牌圖示（方案2 識別證 Aa）＋左上角回首頁 */
+a.brand{text-decoration:none;color:inherit;border-radius:16px;padding:6px 10px 6px 6px;margin:-6px 0 -6px -6px;cursor:pointer}
+a.brand:hover{outline:2px solid #93c5fd;outline-offset:2px}
+a.brand:focus-visible{outline:3px solid var(--primary);outline-offset:2px}
+.brand-mark{width:52px;height:52px;background:none;box-shadow:none;border-radius:14px;overflow:hidden;flex:none}
+.brand-mark svg{display:block;width:100%;height:100%}
+.brand-name .brand-accent{color:#2563eb}
+.nav button.nav-home{padding:10px 30px;font-size:17px;font-weight:800;min-width:118px}
+@media(max-width:640px){.brand-mark{width:46px;height:46px}.nav button.nav-home{padding:10px 24px;min-width:104px}}
