@@ -437,7 +437,7 @@ function coreUnitRows() {
     ['快速衝刺原創 96 題', JSON.stringify(typeof FAST_Q !== 'undefined' ? FAST_Q : []), '高：Part 5 限時反射（正式考約 20–30 秒/題）', '保留，新增 核心詞模式'],
     ['語法快手原創 60 句', JSON.stringify(typeof SWIPER_S !== 'undefined' ? SWIPER_S : []), '中：正式測驗無改錯題型，屬文法直覺輔助', '調整：降為輔助，新增核心詞用字來源'],
     ['字根心智圖 80 組', JSON.stringify(D.roots || []), '中低：助猜 Part 7 生字，非直接考點', '調整：標 核心例詞，時間少時後練'],
-    ['Part 5/7 攻略', JSON.stringify(D.guides || []), '中：策略加分，前提是詞彙文法已具備', '保留，標命中詞']
+    ['Part 1–5、7 攻略', JSON.stringify(D.guides || []), '中：策略加分，前提是詞彙文法已具備', '保留，標命中詞']
   ].map(r => ({ name: r[0], cov: coreCoverage(r[1]), value: r[2], action: r[3] }));
 }
 function coreDashboardHtml() {
@@ -488,7 +488,7 @@ function renderHome() {
       <button class="card entry" onclick="go('swiper')"><div class="big">滑動</div>
         <h3>語法快手</h3><p class="muted">句子左右滑判斷文法正確與否，漏答視同錯誤。</p></button>
       <button class="card entry" onclick="go('guides')"><div class="big">攻略</div>
-        <h3>Part 5 / 7 攻略</h3><p class="muted">解題步驟拆解，解析可一鍵跳回對應技巧。</p></button>
+        <h3>Part 1–5、7 攻略</h3><p class="muted">聽力與閱讀解題步驟拆解，解析可一鍵跳回對應技巧。</p></button>
       <button class="card entry" onclick="go('wrong')"><div class="big">${wrong.length} 題</div>
         <h3>錯題本</h3><p class="muted">自動收錄錯題，重練到掌握。</p></button>
       <button class="card entry" onclick="openWordbook()"><div class="big">${savedWordList().length} 詞</div>
@@ -503,8 +503,8 @@ function renderHome() {
 
 /* 攻略回連 */
 function guideLinkHtml(q) {
-  if (!D.guides || (q.part !== 5 && q.part !== 7)) return '';
-  const skill = q.skill || (q.part === 5 ? '詞性與搭配判斷' : '定位與同義改寫');
+  if (!D.guides || !(D.guides || []).some(g => g.part === q.part)) return '';
+  const skill = q.skill || ({1:'主體與動作核對',2:'疑問詞與答案類型',3:'說話者與下一步行動',4:'短講目的與行動要求',5:'詞性與搭配判斷',7:'定位與同義改寫'}[q.part] || '解題步驟');
   return `<div class="btn-row"><span class="tag">技巧：${esc(skill)}</span>
     <button onclick="goGuide(${q.part},'${esc(skill).replace(/'/g, "")}')">看 Part ${q.part} 攻略對應步驟 →</button></div>`;
 }
@@ -522,9 +522,10 @@ function goGuide(part, skill) {
 function renderGuides() {
   const guides = D.guides || [];
   main.innerHTML = `<div class="card"><h2>解題攻略</h2>
-    <p class="muted">原創技巧拆解。做完 Part 5 / 7 題目後，解析下方可一鍵跳回對應步驟複習。</p>
+    <p class="muted">原創技巧拆解：聽力 Part 1–4 與閱讀 Part 5、7。做完題目後，解析下方可一鍵跳回對應步驟複習；每篇攻略下方也可直接開始該 Part 練習。</p>
     ${coreBadgeHtml(JSON.stringify(guides), '攻略文本')}${coreChipsHtml(JSON.stringify(guides), 16)}</div>` +
     guides.map(g => `<div class="card"><h2>${esc(g.title)}</h2><p>${esc(g.intro)}</p>
+      <div class="btn-row"><button class="btn-primary" onclick="startGuidePractice(${g.part})">做 Part ${g.part} 練習</button></div>
       ${g.steps.map((st, i) => `<div class="guide-step" id="step-${esc(st.id)}">
         <h3>步驟 ${i + 1}：${esc(st.name)}</h3><p>${esc(st.detail)}</p>
         ${st.example ? `<div class="passage">${esc(st.example)}</div>` : ''}
@@ -2507,7 +2508,7 @@ views.shadowing = renderShadowing;
 
 window.__studyTest = { normalizeDictation, dictationDiff, dictDiffHtml, computeStreak, csvCell, ankiCsv, localDateKey, parseCustomSentences, sanitizeCustomSentences, speechScore };
 /* ===== 階段 #23：生字本獨立頁 / 持久化修復 / 全選項發音翻譯 ===== */
-const APP_VERSION = 'v2026.12.24-34';
+const APP_VERSION = 'v2026.12.24-35';
 const SAVE_FAIL_MSG = '無法儲存到生字本：瀏覽器未開放本機儲存或空間已滿（例如無痕模式），請關閉無痕模式或清理空間後再試。';
 /* 補充詞彙表：只收本站題庫實際出現、詞庫/片語庫未命中的選項詞形。
    錯誤形式/錯誤搭配干擾項明確標示，不當正確單字教、不給加入生字本。 */
@@ -2741,17 +2742,17 @@ views.wordbook = renderWordbook;
 const PLAN_STAGES = {
   A: { id:'A', band:'300–500', name:'打底', goal:'高頻職場字彙認讀、基本句型、聽懂短句關鍵字',
     mix:[['單字 SRS',40,'vocab'],['文法基礎單元',25,'grammar'],['聽寫短句',20,'dictation'],['固定片語',15,'phrases']],
-    guides:['p5-1','p5-2','p5-3','p7-1','p7-2'],
+    guides:['p1-1','p2-1','p5-1','p1-2','p2-2','p5-2','p3-1','p7-1','p1-3','p5-3','p7-2'],
     expected:'每日 60 分鐘 × 12 週約 84 小時，合理期待約 +50–100 分量級的進步（因人而異，可能更少），不保證跳到 500。',
     exit:'單字掌握率 ≥60%、待複習下降、文法前 8 單元小測 ≥75%、模擬正確率連續 2 次 ≥70%' },
   B: { id:'B', band:'500–700', name:'提速與正確率', goal:'同義詞辨析、文法易混點、聽力抓細節、閱讀速度',
     mix:[['單字＋同反義詞',30,'vocab'],['文法進階＋錯題',25,'wrong'],['聽寫＋跟讀',25,'dictation'],['模擬測驗',20,'test']],
-    guides:['p5-4','p5-5','p5-6','p7-3','p7-4'],
+    guides:['p2-3','p5-4','p3-2','p7-3','p4-1','p5-5','p3-3','p7-4','p4-2','p5-6','p2-4'],
     expected:'每日 60 分鐘 × 12 週約 84 小時，合理期待約 +50–100 分量級與 Part 5/7 速度提升，不保證跳到 700。',
     exit:'完整模擬連續 2 次 ≥75% 且 ≤60 分鐘、文法 16 單元小測 ≥85%、錯題重練且總數不累積' },
   C: { id:'C', band:'700–900', name:'精準與穩定', goal:'難字與搭配、長句解析、聽力推論、限時穩定輸出',
     mix:[['模擬＋錯題精修',40,'test'],['難字 SRS＋用法解析',25,'vocab'],['跟讀與匯入句子',20,'shadowing'],['文法盲點',15,'grammar']],
-    guides:['p5-7','p7-5','p7-6','p7-7'],
+    guides:['p3-4','p7-5','p4-3','p5-7','p3-5','p7-6','p4-4','p7-7','p4-5','p1-4'],
     expected:'高分段進步更慢；12 週主要成果是限時穩定度、弱項收斂與減少失誤，不保證達到 900。',
     exit:'近 3 次模擬平均 ≥85%、分差 ≤10 個百分點、最弱 Part ≥75%、連續 2 週學習日達成 ≥80%' }
 };
@@ -2800,7 +2801,7 @@ function planTodayTasks(plan, dateKey) {
     minutes:Math.max(3, Math.round(baseMin * pct / 100)), view }));
   const step = planGuideStep(plan);
   if (step) tasks.push({ id:'guide-' + step.id, label:'攻略 Part ' + step.part + '「' + step.name + '」＋對應練習（讀完不算，要做練習）',
-    minutes:plan.minutes >= 60 ? 15 : 10, view:'guides', guideId:step.id });
+    minutes:plan.minutes >= 60 ? 15 : 10, view:'guides', guideId:step.id, part:step.part });
   return tasks;
 }
 function planTaskDoneMap(plan, dateKey) { return (plan.taskDone && plan.taskDone[dateKey]) || {}; }
@@ -2813,7 +2814,7 @@ function planTodayHtml(plan) {
     <div class="progress-track"><div class="progress-fill" style="width:${tasks.length?Math.round(doneN/tasks.length*100):0}%"></div></div>
     <ul class="plan-tasks">${tasks.map(t => `<li>
       <label><input type="checkbox" ${done[t.id]?'checked':''} onchange="togglePlanTask('${t.id}',this.checked)"> ${esc(t.label)} <span class="muted small">約 ${t.minutes} 分鐘</span></label>
-      ${t.guideId ? `<button onclick="goGuideStep('${t.guideId}')">看攻略步驟</button><button onclick="go('test')">做對應練習</button>`
+      ${t.guideId ? `<button onclick="goGuideStep('${t.guideId}')">看攻略步驟</button><button onclick="startGuidePractice(${t.part})">做 Part ${t.part} 練習</button>`
         : `<button onclick="go('${t.view}')">開始</button>`}
     </li>`).join('')}</ul>`;
 }
@@ -2826,6 +2827,7 @@ function togglePlanTask(id, checked) {
   saveStudyPlan(plan);
   if (currentView === 'plan') renderPlan(); else if (currentView === 'home') views.home();
 }
+function startGuidePractice(part) { go('test'); startTest('part', part, 0); }
 function goGuideStep(id) {
   go('guides');
   try { history.replaceState(null, '', '#guides/' + id); } catch (e) {}
