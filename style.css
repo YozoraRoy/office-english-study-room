@@ -401,3 +401,15 @@ details.card summary{font-size:var(--font-lg);min-height:var(--touch-min)}
 .pos-label{display:inline-flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:8px auto 4px;padding:6px 18px;border-radius:999px;background:var(--primary-soft);color:var(--primary);font-size:1.125rem;font-weight:800;line-height:1.4;letter-spacing:.02em}
 .pos-inline{font-size:1rem;font-weight:700;color:var(--primary)}
 @media (max-width:640px){.pos-label{font-size:1rem;padding:5px 14px}}
+
+/* v2026.12.24-28 單字卡同反義詞/用法解析 */
+.flash-actions{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.word-extra{width:100%;max-width:640px;margin-top:6px;text-align:left;display:flex;flex-direction:column;gap:8px;cursor:default}
+.extra-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px}
+.extra-row .example-label{flex:none;margin-right:0}
+.extra-chips{display:inline-flex;flex-wrap:wrap;gap:6px;align-items:center}
+.extra-chip{display:inline-flex;flex-wrap:wrap;align-items:center;gap:5px;background:var(--surface);border:1px solid var(--border);border-radius:999px;padding:3px 6px 3px 12px;font-size:var(--font-sm)}
+.extra-chip .speak-btn{padding:2px 8px;min-height:32px}
+.extra-chip .extra-save{font-weight:800}
+.extra-usage{font-size:var(--font-sm);line-height:1.6;overflow-wrap:anywhere}
+@media(max-width:480px){.extra-chip{padding-left:10px}.word-extra{max-width:100%}}
