@@ -397,10 +397,7 @@ details.card summary{font-size:var(--font-lg);min-height:var(--touch-min)}
   .opt-gloss-row{gap:6px}
 }
 
-/* v2026.12.24-26 詞性徽章放大＋卡片留白縮減 */
+/* v2026.12.24-27 詞性徽章放大（留白維持） */
 .pos-label{display:inline-flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:8px auto 4px;padding:6px 18px;border-radius:999px;background:var(--primary-soft);color:var(--primary);font-size:1.125rem;font-weight:800;line-height:1.4;letter-spacing:.02em}
 .pos-inline{font-size:1rem;font-weight:700;color:var(--primary)}
-.flash{min-height:clamp(220px,34vh,320px)}
-.flash-face{padding:clamp(28px,4vw,36px) clamp(16px,3vw,28px) clamp(14px,2.5vw,20px);gap:var(--space-2)}
-.flash-art{max-width:180px}
-@media (max-width:640px){.flash{min-height:clamp(200px,38vh,300px)}.flash-face{padding:var(--space-4) var(--space-3)}.pos-label{font-size:1rem;padding:5px 14px}}
+@media (max-width:640px){.pos-label{font-size:1rem;padding:5px 14px}}
