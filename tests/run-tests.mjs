@@ -24,7 +24,7 @@ ok('cache query', idx.includes('app.js?v=' + q) && idx.includes('style.css?v=' +
 // 3 首頁版面守衛（跑版回歸）：任務列不得用固定 basis 擠壓換行、hero 兩欄等寬
 ok('plan-tasks label flexible', /\.plan-tasks label\{flex:1 1 0;min-width:0/.test(css));
 ok('plan-tasks nowrap desktop', /\.plan-tasks li\{[^}]*flex-wrap:nowrap/.test(css));
-ok('home-hero equal columns', /\.home-hero\{[^}]*grid-template-columns:1fr 1fr/.test(css));
+ok('home-hero density', /\.home-hero\{[^}]*grid-template-columns:1\.05fr \.95fr/.test(css) && css.includes('.home-steps{display:grid') && css.includes('margin-top:auto') && css.includes('.home-hero-right .plan-tasks li{padding:8px 10px}'));
 ok('home steps short text', app.includes('自評或快篩分流') && !app.includes('看正確率，不看日曆'));
 // 4 內容守衛
 ok('no star placeholder', !app.includes('⭐'));
