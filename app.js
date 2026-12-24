@@ -255,6 +255,11 @@ function go(view) {
   views[view]();
   window.scrollTo(0, 0);
 }
+function openWordbook() {
+  /* 非導覽列的生字本入口一律另開新分頁，保留目前練習頁面 */
+  const url = location.href.split('#')[0] + '#wordbook';
+  window.open(url, '_blank', 'noopener');
+}
 document.querySelectorAll('#nav button[data-view]').forEach(b => b.onclick = () => go(b.dataset.view));
 document.querySelectorAll('#nav .nav-group-btn').forEach(btn => {
   btn.onclick = () => {
@@ -483,7 +488,7 @@ function renderHome() {
         <h3>Part 5 / 7 攻略</h3><p class="muted">解題步驟拆解，解析可一鍵跳回對應技巧。</p></button>
       <button class="card entry" onclick="go('wrong')"><div class="big">${wrong.length} 題</div>
         <h3>錯題本</h3><p class="muted">自動收錄錯題，重練到掌握。</p></button>
-      <button class="card entry" onclick="go('wordbook')"><div class="big">${savedWordList().length} 詞</div>
+      <button class="card entry" onclick="openWordbook()"><div class="big">${savedWordList().length} 詞</div>
         <h3>生字本</h3><p class="muted">解答後加入的單字，獨立頁面反覆複習與匯出。</p></button>
     </div>
   </div>
@@ -721,7 +726,7 @@ function savedWordsHtml() {
   const saved = savedWordList();
   return `<div class="card"><h3>生字本（${saved.length} 詞）</h3>
     <p class="muted">解答後加入或選字收藏的單字都在獨立的生字本頁面，可反覆複習或匯出 Anki。</p>
-    <div class="btn-row"><button class="btn-primary" onclick="go('wordbook')">開啟生字本</button><button onclick="exportWordbookAnki()">🃏 匯出生字本 Anki CSV</button></div></div>`;
+    <div class="btn-row"><button class="btn-primary" onclick="openWordbook()">開啟生字本</button><button onclick="exportWordbookAnki()">🃏 匯出生字本 Anki CSV</button></div></div>`;
 }
 function savedExample(i) { return (store.get('savedWords', [])[i] || {}).example || ''; }
 function removeSaved(i) {
@@ -2294,7 +2299,7 @@ views.shadowing = renderShadowing;
 
 window.__studyTest = { normalizeDictation, dictationDiff, dictDiffHtml, computeStreak, csvCell, ankiCsv, localDateKey, parseCustomSentences, sanitizeCustomSentences, speechScore };
 /* ===== 階段 #23：生字本獨立頁 / 持久化修復 / 全選項發音翻譯 ===== */
-const APP_VERSION = 'v2026.12.24-28';
+const APP_VERSION = 'v2026.12.24-29';
 const SAVE_FAIL_MSG = '無法儲存到生字本：瀏覽器未開放本機儲存或空間已滿（例如無痕模式），請關閉無痕模式或清理空間後再試。';
 /* 補充詞彙表：只收本站題庫實際出現、詞庫/片語庫未命中的選項詞形。
    錯誤形式/錯誤搭配干擾項明確標示，不當正確單字教、不給加入生字本。 */
