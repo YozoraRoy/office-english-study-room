@@ -30,3 +30,6 @@
 ## 商標聲明
 
 TOEIC 為 ETS（Educational Testing Service）註冊商標。本站為獨立原創練習工具，與 ETS 及任何第三方平台無關聯、未經其背書；站內題目、例句與解析皆為原創，非官方試題，也不代表任何官方測驗內容。
+## 驗收流程
+
+每次改程式先跑 `node tests/run-tests.mjs`，全數通過才開 PR／部署；GitHub Actions（`.github/workflows/test.yml`）會在 push 與 PR 自動跑同一套 test。
