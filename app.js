@@ -1700,10 +1700,44 @@ const ACTIVITY_LABELS = { srs: '單字/片語卡', dictation: '聽寫', test: '�
 
 /* ----- 聽寫 ----- */
 const CONTRACTIONS = { "don't": 'do not', "doesn't": 'does not', "didn't": 'did not', "can't": 'cannot', "won't": 'will not', "isn't": 'is not', "aren't": 'are not', "wasn't": 'was not', "weren't": 'were not', "haven't": 'have not', "hasn't": 'has not', "i'm": 'i am', "it's": 'it is', "that's": 'that is', "we're": 'we are', "they're": 'they are', "you're": 'you are', "i'll": 'i will', "we'll": 'we will', "i've": 'i have', "we've": 'we have', "let's": 'let us' };
+const NUM_WORDS={zero:0,one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,eleven:11,twelve:12,thirteen:13,fourteen:14,fifteen:15,sixteen:16,seventeen:17,eighteen:18,nineteen:19,twenty:20,thirty:30,forty:40,fifty:50,sixty:60,seventy:70,eighty:80,ninety:90};
+const ORD_WORDS={first:1,second:2,third:3,fourth:4,fifth:5,sixth:6,seventh:7,eighth:8,ninth:9,tenth:10,eleventh:11,twelfth:12,thirteenth:13,fourteenth:14,fifteenth:15,sixteenth:16,seventeenth:17,eighteenth:18,nineteenth:19,twentieth:20,thirtieth:30,fortieth:40,fiftieth:50,sixtieth:60,seventieth:70,eightieth:80,ninetieth:90};
+function normalizeNumbers(tokens){
+  const out=[];let i=0;
+  const isNumStart=t=>t in NUM_WORDS||t in ORD_WORDS||/^\d+$/.test(t);
+  while(i<tokens.length){
+    let t=tokens[i];
+    if(/^\d+(st|nd|rd|th)$/.test(t)){out.push(t.replace(/(st|nd|rd|th)$/,''));i++;continue;}
+    if(!(t in NUM_WORDS)&&!(t in ORD_WORDS)&&t!=='hundred'&&t!=='thousand'&&t!=='million'){out.push(t);i++;continue;}
+    // parse number phrase
+    let total=0,cur=0,seen=false,lastScale=1;
+    while(i<tokens.length){
+      t=tokens[i];
+      if(t in NUM_WORDS){cur+=NUM_WORDS[t];seen=true;i++;}
+      else if(t in ORD_WORDS){cur+=ORD_WORDS[t];seen=true;i++;break;}
+      else if(t==='hundred'){cur=(cur||1)*100;seen=true;i++;}
+      else if(t==='thousand'||t==='million'){const s=t==='thousand'?1000:1000000;total+=(cur||1)*s;cur=0;seen=true;i++;}
+      else if(t==='and'&&seen&&i+1<tokens.length&&isNumStart(tokens[i+1])){i++;}
+      else break;
+    }
+    if(!seen){out.push(tokens[i]);i++;continue;}
+    let val=total+cur;
+    // decimal: point + digit words
+    if(tokens[i]==='point'&&i+1<tokens.length&&(tokens[i+1] in NUM_WORDS&&NUM_WORDS[tokens[i+1]]<10||/^\d+$/.test(tokens[i+1]))){
+      i++;let dec='';
+      while(i<tokens.length&&((tokens[i] in NUM_WORDS&&NUM_WORDS[tokens[i]]<10)||/^\d$/.test(tokens[i]))){dec+=tokens[i] in NUM_WORDS?NUM_WORDS[tokens[i]]:tokens[i];i++;}
+      out.push(val+'.'+dec);
+    }else out.push(String(val));
+  }
+  return out;
+}
 function normalizeDictation(s) {
   let t = String(s || '').toLowerCase().replace(/[’‘]/g, "'").replace(/[-–—]/g, ' ');
+  t=t.replace(/\$\s*([\d,]+(?:\.\d+)?)/g,' $1 dollars ').replace(/([\d,]+(?:\.\d+)?)\s*%/g,' $1 percent ').replace(/,/g,'');
   Object.keys(CONTRACTIONS).forEach(k => { t = t.split(k).join(CONTRACTIONS[k]); });
-  return t.replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
+  t=t.replace(/(\d)\.(\d)/g,'$1decimalpoint$2');
+  const tokens=t.replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter(Boolean).map(w=>w.replace('decimalpoint','.').replace(/^dollars$/,'dollars').replace(/^dollar$/,'dollars'));
+  return normalizeNumbers(tokens).join(' ');
 }
 function dictationDiff(expected, input) {
   const a = normalizeDictation(expected).split(' ').filter(Boolean);
@@ -1711,15 +1745,34 @@ function dictationDiff(expected, input) {
   const dp = Array.from({ length: a.length + 1 }, () => new Array(b.length + 1).fill(0));
   for (let i = a.length - 1; i >= 0; i--) for (let j = b.length - 1; j >= 0; j--)
     dp[i][j] = a[i] === b[j] ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j], dp[i][j + 1]);
-  const out = []; let i = 0, j = 0;
+  const raw = []; let i = 0, j = 0;
   while (i < a.length && j < b.length) {
-    if (a[i] === b[j]) { out.push({ word: a[i], ok: true }); i++; j++; }
-    else if (dp[i + 1][j] >= dp[i][j + 1]) { out.push({ word: a[i], ok: false, kind: 'missed' }); i++; }
-    else { out.push({ word: b[j], ok: false, kind: 'extra' }); j++; }
+    if (a[i] === b[j]) { raw.push({ word: a[i], ok: true }); i++; j++; }
+    else if (dp[i + 1][j] >= dp[i][j + 1]) { raw.push({ word: a[i], ok: false, kind: 'missed' }); i++; }
+    else { raw.push({ word: b[j], ok: false, kind: 'extra' }); j++; }
   }
-  while (i < a.length) out.push({ word: a[i++], ok: false, kind: 'missed' });
-  while (j < b.length) out.push({ word: b[j++], ok: false, kind: 'extra' });
+  while (i < a.length) raw.push({ word: a[i++], ok: false, kind: 'missed' });
+  while (j < b.length) raw.push({ word: b[j++], ok: false, kind: 'extra' });
+  // pair missed+extra within each differing block as substitutions
+  const out=[];let k=0;
+  while(k<raw.length){
+    if(raw[k].ok){out.push(raw[k]);k++;continue;}
+    const missed=[],extra=[];
+    while(k<raw.length&&!raw[k].ok){(raw[k].kind==='missed'?missed:extra).push(raw[k].word);k++;}
+    const n=Math.min(missed.length,extra.length);
+    for(let x=0;x<n;x++)out.push({word:extra[x],expected:missed[x],ok:false,kind:'sub'});
+    for(let x=n;x<missed.length;x++)out.push({word:missed[x],ok:false,kind:'missed'});
+    for(let x=n;x<extra.length;x++)out.push({word:extra[x],ok:false,kind:'extra'});
+  }
   return out;
+}
+function dictDiffHtml(diff){
+  return diff.map(d=>{
+    if(d.ok)return esc(d.word);
+    if(d.kind==='sub')return `<span class="dict-sub"><s class="dict-bad">${esc(d.word)}</s>→<b class="dict-fix">${esc(d.expected)}</b></span>`;
+    if(d.kind==='missed')return `<span class="dict-bad" title="漏寫">${esc(d.word)}</span>`;
+    return `<s class="dict-bad" title="多寫">${esc(d.word)}</s>`;
+  }).join(' ');
 }
 let dict = null;
 function dictationPool(mode) {
@@ -1732,7 +1785,7 @@ function dictationPool(mode) {
 }
 function renderDictation() {
   main.innerHTML = `<div class="card"><h2>🎧 聽寫模式</h2>
-    <p class="muted">聽例句或單字，打字寫下來。比對會忽略大小寫與標點，縮寫（don't / do not）都算對。</p>
+    <p class="muted">聽例句或單字，打字寫下來。比對會忽略大小寫與標點，縮寫（don't / do not）與數字寫法（twenty / 20、$50 / fifty dollars）都算對。</p>
     ${voiceControlsHtml()}
     <div class="btn-row">
       <button class="btn-primary" onclick="startDictation('sentence')">例句聽寫</button>
@@ -1790,8 +1843,8 @@ function dictCheck() {
   logActivity('dictation');
   const diff = dictationDiff(cur.text, input);
   document.getElementById('dictResult').innerHTML = `
-    <div class="explain"><b>${ok ? '✓ 完全正確！' : '✗ 有差異，逐字對照如下（紅字為漏寫/多寫）'}</b>
-    <p class="dict-diff">${diff.map(d => d.ok ? esc(d.word) : `<span class="dict-bad">${esc(d.word)}</span>`).join(' ')}</p>
+    <div class="explain"><b>${ok ? '✓ 完全正確！' : '✗ 有差異，逐字對照如下（刪除線為你寫的，→ 後為正確字；紅字為漏寫）'}</b>
+    <p class="dict-diff">${dictDiffHtml(diff)}</p>
     ${sentenceAnswerHtml(cur.text, '朗讀原句', sentenceZhOf(cur.text) || (cur.zh && cur.zh.includes('：') ? '' : cur.zh))}</div>
     <div class="btn-row" style="justify-content:center"><button class="btn-primary" onclick="dictAdvance()">下一題（Enter）</button></div>`;
   document.getElementById('dictCheckBtn').disabled = true;
@@ -2148,8 +2201,8 @@ function startShadowRecognition() {
     document.getElementById('shadowResult').innerHTML = `
       <div class="explain"><b>聽懂率粗評：${score}%</b>（瀏覽器粗評，非精準發音評分）
       <p>辨識結果：${esc(heard)}</p>
-      <p class="dict-diff">${diff.map(d => d.ok ? esc(d.word) : `<span class="dict-bad">${esc(d.word)}</span>`).join(' ')}</p>
-      <p class="muted small">紅字為漏字／多字。原句：${esc(cur.text)}</p></div>`;
+      <p class="dict-diff">${dictDiffHtml(diff)}</p>
+      <p class="muted small">刪除線為辨識到的字，→ 後為正確字；紅字為漏字。原句：${esc(cur.text)}</p></div>`;
   };
   rec.onerror = e => {
     document.getElementById('shadowResult').innerHTML =
@@ -2204,9 +2257,9 @@ views.shadowing = renderShadowing;
 })();
 
 
-window.__studyTest = { normalizeDictation, dictationDiff, computeStreak, csvCell, ankiCsv, localDateKey, parseCustomSentences, sanitizeCustomSentences, speechScore };
+window.__studyTest = { normalizeDictation, dictationDiff, dictDiffHtml, computeStreak, csvCell, ankiCsv, localDateKey, parseCustomSentences, sanitizeCustomSentences, speechScore };
 /* ===== 階段 #23：生字本獨立頁 / 持久化修復 / 全選項發音翻譯 ===== */
-const APP_VERSION = 'v2026.12.24-23';
+const APP_VERSION = 'v2026.12.24-24';
 const SAVE_FAIL_MSG = '無法儲存到生字本：瀏覽器未開放本機儲存或空間已滿（例如無痕模式），請關閉無痕模式或清理空間後再試。';
 /* 補充詞彙表：只收本站題庫實際出現、詞庫/片語庫未命中的選項詞形。
    錯誤形式/錯誤搭配干擾項明確標示，不當正確單字教、不給加入生字本。 */
