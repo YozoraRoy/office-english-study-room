@@ -845,6 +845,68 @@ const WORD_SCENE={};
 +'yoga:yoga;'
 +'idea:definite,comprehensive,thorough,meticulous,remarkable,preliminary,eventually,immediate,frequent,convenient,inconvenient,familiar,identify,expose,exceed,affect,concern,current,depend,trust,merge,postpone,restock,respectively,in terms of,instead of,prior to,in charge of,in contrast to,in control of,in relation to,in return for,in search of,replace'
 ).split(';').forEach(g=>{const i=g.indexOf(':');g.slice(i+1).split(',').forEach(w=>WORD_SCENE[w]=g.slice(0,i));});
+/* 情境圖 review 修復（2026-12-24）：逐詞覆寫不貼切場景，優先於規則 */
+('appliance:air conditioning,desk lamp,fan,heating,lighting,plug,ventilation;'
++'badge:badge,certification,credential,keycard,lanyard;'
++'ballot:ballot,election,vote,voter;'
++'boat:ferry,port,voyage;'
++'building:agency,attic,auditorium,basement,blinds,brick,bureau,carpet,domestic,embassy,establish,exit,flooring,municipality,occupancy,partition,rent,turnstile,utilities;'
++'car:driveway,garage,parking lot,taxi;'
++'change:adjust,alternative,differentiate,exchange,in contrast to,instead of,merge,replace,replacement,swap;'
++'chartUp:advancement,efficient,extensive,performance,productivity,remarkable,trend;'
++'clothes:appropriate,durability,footwear,material,size;'
++'contract:agreement,breach,commit,deal,deed,guarantee,lease,obligation,on behalf of,precondition,prerequisite,proviso,renew,terminate,warranty;'
++'crane:construction,crane;'
++'dice:arbitrary;'
++'dispute:deadlock,dispute,impasse,oppose,rebuttal,stalemate,stance;'
++'doc:application,assignment,brochure,business card,catalog,comprehensive,document,edit,folder,manual,memo,memorandum,notebook,official,passport,photocopy,preliminary,proposal,qualification,reference,request,spreadsheet,valid,visa;'
++'education:guidance,mentor,program,training;'
++'event:banquet,ceremony,display,exhibit,expo,lineup,pavilion,rally,showcase,teardown,venue;'
++'factory:assembly line,conveyor,dismantle,equipment,fix,generate,maintenance,mechanism,operation,repair,undergo;'
++'faucet:faucet,plumbing;'
++'floorplan:floor plan,layout;'
++'food:flavor,formula,kitchen,produce;'
++'give:charity,giveaway,grant,in exchange for,in return for,incentive,sponsorship;'
++'health:diabetes,diet,dizzy,dosage,energy,ergonomic,fever,habit,headache,immunity,recover,vision,wound;'
++'idea:breakthrough,come up with,hypothesis,innovation,invent,invention,patent;'
++'lab:experiment,laboratory,scientific;'
++'law:acquit,arbitration,bail,comply,constitution,customs,enforce,evict,eviction,evidence,jurisdiction,liability,protection,verdict,veto,witness;'
++'link:affect,alliance,depend,in keeping with,in line with,in relation to,in response to,link,otherwise,outsourcing,regardless of;'
++'list:additional,agenda,aspect,assortment,condition,consist,criterion,detail,entire,guideline,in terms of,inspection,itinerary,method,norm,overall,process,protocol,requirement,respectively,square footage,standard,vacancy;'
++'lock:confidential,confidentiality,nondisclosure,privacy;'
++'logistics:bulk,courier,deliver,delivery,dispatch,distribute,distribution,freight,inventory,outbound,package,stock,storage,warehouse;'
++'mail:attach,envelope,forward,invite,notify,rsvp;'
++'map:altitude,destination,district,downtown,route;'
++'marketing:awareness,brand,campaign,commercial,conversion,demo,feature,goodwill,logo,popularity,product,promotional,testimonial,trademark;'
++'medal:award,medal,prize;'
++'meeting:attendee,bargaining,hybrid,in favor of,panelist,quorum,session;'
++'memorial:in memory of;'
++'mic:keynote,microphone,podium,speaker;'
++'money:acqui-hire,acquire,acquisition,calculate,coverage,estimate,exceed,hedge,reimbursement,solvency,substantial,waive;'
++'nature:carbon,conserve,expose,preserve;'
++'office:furniture,office,supply,workplace;'
++'people:attendance,audience,behalf,behavior,career,community,competitor,counterpart,crowd,empathy,endorsement,gig,hire,influence,loyalty,morale,onboarding,outreach,preference,prospect,queue,referral,supplier,trust;'
++'people2:allocate,assign,benefit,capable,competent,delegate,eligible,escalate,perk,promotion,qualify,undertake,welfare;'
++'person:arbitrator,authority,chairperson,confident,emcee,engineer,facilitator,heir,host,in charge of,in control of,mediator,negotiator,professional,receptionist,scientist,visitor;'
++'place:lounge;'
++'prototype:iteration;'
++'service:amenity,available,client,convenient,counter,customer,security;'
++'shopping:barcode,boutique,bundle,buyer,checkout,consumer,exclusive,flagship,outlet,preorder,procurement,purchase,rack,restock,subscription,voucher,wholesale;'
++'sleep:insomnia,relax,rest,sleep;'
++'stats:average,quantity;'
++'talk:advise,advocate,appeal,assert,clarification,convince,discussion,haggle,inquire,inquiry,recommend,reply,respond,review;'
++'target:accurate,adequate,approximately,benchmark,crucial,definite,target;'
++'tech:adapter,browser,configure,delete,demonstrate,detect,function,helpline,homepage,install,kiosk,module,mousepad,optimize,processor,projector,remote,settings,telephone,testing,upgrade,username,workstation;'
++'think:approach,attitude,attribute,complex,deliberation,familiar,research,resolve,strategy,survey;'
++'ticket:booking,cancel,coupon,fare;'
++'time:absence,advance,annual,anticipate,arrival,constant,current,delay,departure,eventually,expect,extend,flexibility,flexible,former,frequent,immediate,layover,overtime,patience,postpone,prior to,quarterly,shift,simultaneously,tenure;'
++'transit:commute,platform,subway,train,transport;'
++'trash:landfill,recycle,waste,wastebasket;'
++'travel:abroad,carrier,holiday,overhead,passenger,terminal;'
++'unclear:circumstance,inevitable;'
++'unlock:enable;'
++'warning:concern,difficulty,fault,in the event of,inconvenient,issue,precaution,prohibit,threshold;'
+).split(';').forEach(g=>{if(!g)return;const i=g.indexOf(':');g.slice(i+1).split(',').forEach(w=>WORD_SCENE[w]=g.slice(0,i));});
 const SCENE_RULES=[
  [/模稜|含糊|模糊|不清|暗示|意味/,'unclear'],
  [/爭議|糾紛|衝突|爭論|辯論|投訴|抱怨|反駁|指控|誹謗/,'dispute'],
@@ -868,8 +930,8 @@ const SCENE_RULES=[
  [/活動|博覽|研討會|講座|工作坊|典禮|慶典|晚會|頒獎|獎項|比賽|競賽|表演|音樂會|戲劇|電影|藝術|博物館|節慶|假日|週年|開幕|閉幕|入場|門票|票券|舞台|音響|燈光|佈置|裝飾|邀請|嘉賓|募款|慈善|婚禮|獎牌|勳章|遊行|嘉年華|拆除|參展|煙火|地毯|掛繩|致敬|紀念/,'event'],
  [/服務|客服|協助|幫助|支援|諮詢|詢問|投訴|抱怨|問題|解決|回覆|回應|滿意|保固|禮貌|態度|等待|排隊|熱線|專線|售後|安裝|設定|教學|指導|說明|手冊|指南|更換|不便|方便|便利/,'service'],
  [/時間|日期|期限|截止|到期|延遲|提前|準時|遲到|日程|期間|階段|開始|結束|完成|進度|計畫|小時|分鐘|季節|春季|夏季|秋季|冬季|週末|平日|早晨|下午|晚上|夜晚|延後|最終|終於|立即|頻繁|經常|每年|每季|以前|前任|目前|現行/,'time'],
- [/天氣|氣候|雨|雪|風|雲|晴|溫度|濕度|颱風|地震|洪水|火災|災害|環境|自然|植物|動物|海洋|河流|山|森林|公園|花|樹|空氣|污染|回收|節能|環保|永續|太陽能|能源|資源|垃圾|排放|精力|放鬆/,'nature'],
- [/教育|學習|學校|大學|學院|課程|學位|文憑|考試|測驗|成績|分數|作業|論文|教授|老師|學生|學員|圖書館|書籍|教材|字典|語言|翻譯|口譯|閱讀|寫作|聽力|文法|單字|發音/,'education'],
+ [/天氣|氣候|雨|雪|颱風|微風|雲|晴|溫度|濕度|颱風|地震|洪水|火災|災害|環境|自然|植物|動物|海洋|河流|山|森林|公園|花|樹|空氣|污染|回收|節能|環保|永續|太陽能|能源|資源|垃圾|排放|精力|放鬆/,'nature'],
+ [/教育|學習|學校|大學|學院|課程|學位|文憑|考試|測驗|成績|分數|論文|教授|老師|學生|學員|圖書館|書籍|教材|字典|語言|翻譯|口譯|閱讀|寫作|聽力|文法|單字|發音/,'education'],
  [/車輛|汽車|巴士|地鐵|捷運|腳踏車|機車|高速公路|橋|隧道|紅綠燈|路口|乘客|月台|車站|燃料|汽油|輪胎|引擎|煞車|安全帶|車道/,'car'],
  [/重要|主要|關鍵|核心|基本|必要|必須|可能|確定|明顯|清楚|複雜|簡單|困難|容易|快速|緩慢|有效|適當|正確|錯誤|準確|精確|大約|幾乎|完全|部分|全部|相同|不同|類似|獨特|普通|特殊|一般|具體|正式|公開|私人|商業|工業|明確|肯定|全面|綜合|徹底|詳盡|一絲不苟|嚴謹|顯著|非凡|初步|預備|熟悉|常見|條件|狀況|影響|擔憂|關切|涉及|組成|取決|依靠|信任|合併|否則|分別|各自|國家|全國/,'idea'],
  [/市長|州長|部長|會員|選民|證人|裁判|評審|引座員|管理員|清潔人員|聽眾|觀眾|群眾|倡導者|成員|人員|人物|客人|使用者|讀者|作者|編輯|記者|藝術家|音樂家|演員|歌手|選手|教練|志工|居民|公民|旅客|司機|農夫|工人|工程師|設計師|建築師|會計師|顧問|專家|學者|科學家|繼承人|零工/,'person'],
@@ -878,7 +940,7 @@ const SCENE_RULES=[
  [/思考|考慮|認為|相信|假設|推測|預期|期待|預料|意識|知情|理解|了解|知道|記得|忘記|分析|判斷|決定|選擇|比較|對照|評估|估計|計算|測量|觀察|注意|專注|聚焦|焦點|重點|細節|因素|要素|方面|層面|概念|想法|觀點|態度|信念|信心|耐心|同理心|隱私|願景|目標|目的|意圖|動機|識別|確認|找出|暴露|揭露/,'think'],
  [/達成|實現|履行|滿足|成功|成就|努力|嘗試|致力|承諾|保證|確保|勝任|能力|能幹|熟練|才華|優勢|好處|利益|價值|水準|程度|範圍|規模|數量|總數|比例|比率|百分比|平均|總計|合計|整體|多數|少數|額外|附加|替代|選項|方案|方法|方式|途徑|手段|工具|設備|儀器|器具|用品|物品|物件|物質|成分|元素|碳|磚|金屬|塑膠|玻璃|木材|布料|紙張/,'target'],
  [/副本|複製|記錄|紀錄|名單|清單|小冊子|說明書|摘要|大綱|草稿|原稿|稿件|文章|雜誌|報紙|訊息|簡訊|海報|傳單|標籤|貼紙|記號|符號|標誌|圖表|圖形|圖片|照片|影像|影片|錄音|錄影/,'doc'],
- [/漏|洩漏|損壞|破損|裂|斷|中斷|停電|斷線|危險|危害|風險|威脅|警告|警報|緊急|事故|意外|傷害|傷口/,'warning'],
+ [/漏|洩漏|損壞|破損|裂|斷線|斷裂|中斷|停電|斷線|危險|危害|風險|威脅|警告|警報|緊急|事故|意外|傷害|傷口/,'warning'],
  [/分配|分派|指派|委派|派遣|發送|轉寄|轉交|寄送|交付|呈交|提供|供應|給予|贈送|捐款|捐贈|貢獻|促成|合作|結盟|聯盟|夥伴|組織|機構|單位|局|處|委員會|協會|學會|基金會|公司|企業|集團|商譽|善意|信譽|名聲/,'give'],
  [/放棄|免除|否決|無罪|裁決|判決|驅逐|勒令|遵守|配合|符合|適應|調整|改變|轉變|轉換|取代|交換|互換|退還|歸還|償還|補償|彌補|修復|修理|維護|保養|保護|保存|節約|節省|浪費|消耗|使用|利用|應用|實施|執行|實行|進行|處理|應對|面對|克服|避免|預防|防止|阻止|禁止|允許|批准|接受|拒絕|反對|抗議|申訴/,'change'],
  [/大批|散裝|大量|眾多|許多|很多|很少|少數|足夠|充足|不足|過剩|多餘|次要|首要|根本|本質|特徵|特性|性質|屬性|特點|優點|缺點|長處|短處|強項|弱項|機會|挑戰|議題|主題|話題|內容|資訊|消息|事實|真相|證據|證明|跡象|徵兆|信號|指示|標示|標記/,'list'],
@@ -972,7 +1034,21 @@ const ART={
  yoga:(c,a)=>`<circle cx="50" cy="22" r="12" fill="${a}"/><path d="M50 36v24M50 44L26 30M50 44l24-14M50 60L28 84M50 60l22 24" stroke="${c}" stroke-width="8" stroke-linecap="round" fill="none"/>`,
  rings:(c,a)=>`<circle cx="38" cy="58" r="24" fill="none" stroke="${a}" stroke-width="8"/><circle cx="62" cy="58" r="24" fill="none" stroke="${c}" stroke-width="8"/><path d="M50 10l10 14H40z" fill="${a}"/>`,
  cursor:(c,a)=>`<path d="M30 8l44 44-26 4 14 28-14 6-13-27-18 16z" fill="${c}" stroke="#fff" stroke-width="4" stroke-linejoin="round"/>`,
- list:(c,a)=>`<rect x="18" y="8" width="64" height="84" rx="7" fill="#fff" stroke="${c}" stroke-width="5"/><path d="M32 30l5 5 9-10M32 54l5 5 9-10M32 78l5 5 9-10" fill="none" stroke="${a}" stroke-width="5" stroke-linecap="round"/><path d="M54 30h16M54 54h16M54 78h16" stroke="${c}" stroke-width="5" stroke-linecap="round"/>`
+ list:(c,a)=>`<rect x="18" y="8" width="64" height="84" rx="7" fill="#fff" stroke="${c}" stroke-width="5"/><path d="M32 30l5 5 9-10M32 54l5 5 9-10M32 78l5 5 9-10" fill="none" stroke="${a}" stroke-width="5" stroke-linecap="round"/><path d="M54 30h16M54 54h16M54 78h16" stroke="${c}" stroke-width="5" stroke-linecap="round"/>`,
+  fan:(c,a)=>`<circle cx="50" cy="42" r="34" fill="none" stroke="${c}" stroke-width="6"/><path d="M50 42c-4-16 4-28 18-30 2 14-6 26-18 30zM50 42c16-4 28 4 30 18-14 2-26-6-30-18zM50 42c4 16-4 28-18 30-2-14 6-26 18-30zM50 42c-16 4-28-4-30-18 14-2 26 6 30 18z" fill="${a}"/><circle cx="50" cy="42" r="7" fill="${c}"/><path d="M50 76v10M34 92h32" stroke="${c}" stroke-width="7" stroke-linecap="round"/>`,
+  mic:(c,a)=>`<rect x="38" y="6" width="24" height="46" rx="12" fill="${c}"/><path d="M38 22h24M38 34h24" stroke="#fff" stroke-width="4"/><path d="M24 42a26 26 0 0052 0M50 68v18M34 92h32" fill="none" stroke="${a}" stroke-width="7" stroke-linecap="round"/>`,
+  train:(c,a)=>`<rect x="18" y="10" width="64" height="62" rx="12" fill="${c}"/><rect x="28" y="22" width="44" height="24" rx="5" fill="#fff"/><circle cx="36" cy="60" r="6" fill="${a}"/><circle cx="64" cy="60" r="6" fill="${a}"/><path d="M30 72L18 92M70 72l12 20M24 84h52" stroke="${a}" stroke-width="6" stroke-linecap="round"/>`,
+  boat:(c,a)=>`<path d="M50 8v48M50 12l26 34H50z" fill="${a}"/><path d="M14 62h72l-10 22H26z" fill="${c}"/><path d="M8 92c10-7 18-7 28 0s18 7 28 0 18-7 28 0" fill="none" stroke="${a}" stroke-width="6" stroke-linecap="round"/>`,
+  ballot:(c,a)=>`<rect x="16" y="42" width="68" height="48" rx="6" fill="${c}"/><path d="M34 42V16h32v26" fill="#fff" stroke="${a}" stroke-width="5"/><path d="M42 28l6 6 11-12" fill="none" stroke="${a}" stroke-width="5" stroke-linecap="round"/><path d="M16 58h68" stroke="#fff" stroke-width="5"/>`,
+  faucet:(c,a)=>`<path d="M26 92V36a14 14 0 0114-14h28v18H54" fill="none" stroke="${c}" stroke-width="10" stroke-linecap="round"/><path d="M40 12h28" stroke="${a}" stroke-width="8" stroke-linecap="round"/><path d="M58 52c8 12 12 18 12 25a12 12 0 11-24 0c0-7 4-13 12-25z" fill="${a}"/>`,
+  trash:(c,a)=>`<path d="M24 28h52l-6 64H30z" fill="${c}"/><path d="M16 28h68M40 28v-10h20v10" stroke="${a}" stroke-width="7" stroke-linecap="round" fill="none"/><path d="M40 44v34M60 44v34" stroke="#fff" stroke-width="6" stroke-linecap="round"/>`,
+  dice:(c,a)=>`<rect x="14" y="14" width="72" height="72" rx="16" fill="#fff" stroke="${c}" stroke-width="6"/><circle cx="34" cy="34" r="8" fill="${a}"/><circle cx="66" cy="34" r="8" fill="${c}"/><circle cx="50" cy="50" r="8" fill="${a}"/><circle cx="34" cy="66" r="8" fill="${c}"/><circle cx="66" cy="66" r="8" fill="${a}"/>`,
+  calculator:(c,a)=>`<rect x="24" y="8" width="52" height="84" rx="8" fill="${c}"/><rect x="34" y="18" width="32" height="16" rx="3" fill="#fff"/><g fill="${a}"><circle cx="38" cy="48" r="5"/><circle cx="52" cy="48" r="5"/><circle cx="66" cy="48" r="5"/><circle cx="38" cy="64" r="5"/><circle cx="52" cy="64" r="5"/><circle cx="66" cy="64" r="5"/><circle cx="38" cy="80" r="5"/><circle cx="52" cy="80" r="5"/><circle cx="66" cy="80" r="5"/></g>`,
+  moon:(c,a)=>`<path d="M68 10a40 40 0 104 62A32 32 0 0168 10z" fill="${a}"/><path d="M76 18l3 8 8 3-8 3-3 8-3-8-8-3 8-3z" fill="${c}"/>`,
+  badge:(c,a)=>`<path d="M36 6l14 30 14-30" fill="none" stroke="${a}" stroke-width="7" stroke-linecap="round"/><rect x="26" y="36" width="48" height="56" rx="8" fill="#fff" stroke="${c}" stroke-width="5"/><circle cx="50" cy="56" r="10" fill="${a}"/><path d="M36 82c3-10 25-10 28 0" fill="${c}"/>`,
+  floorplan:(c,a)=>`<rect x="12" y="12" width="76" height="76" fill="#fff" stroke="${c}" stroke-width="6"/><path d="M12 48h40V12M52 62h36M52 48v40" stroke="${a}" stroke-width="5" fill="none"/><path d="M24 76h16M64 30h14" stroke="${c}" stroke-width="5" stroke-linecap="round"/>`,
+  candle:(c,a)=>`<path d="M50 8c8 12 12 18 12 26a12 12 0 11-24 0c0-8 4-14 12-26z" fill="${a}"/><rect x="36" y="48" width="28" height="42" rx="5" fill="${c}"/><path d="M24 92h52" stroke="${a}" stroke-width="6" stroke-linecap="round"/>`,
+  plug:(c,a)=>`<path d="M34 10v22M66 10v22" stroke="${c}" stroke-width="9" stroke-linecap="round"/><path d="M22 32h56v14a28 24 0 01-56 0z" fill="${a}"/><path d="M50 68v24" stroke="${c}" stroke-width="8" stroke-linecap="round"/>`,
 };
 /* 場景：[底色1,底色2,主色,輔色,[[道具,x,y,縮放]...],徽章] */
 const SCENES={
@@ -1015,7 +1091,7 @@ const SCENES={
  list:['#f8fafc','#e2e8f0','#475569','#16a34a',[['list',104,12,1.18],['check',226,58,.62]],'✓'],
  link:['#eef2ff','#e0e7ff','#4f46e5','#06b6d4',[['link',104,18,1.18],['doc',228,60,.58]],''],
  clothes:['#fdf2f8','#fce7f3','#db2777','#0ea5e9',[['shirt',104,14,1.18],['window',224,52,.66]],''],
- ticket:['#fffbeb','#fef3c7','#d97706','#2563eb',[['ticket',96,30,1.24],['plane',232,14,.58]],''],
+ ticket:['#fffbeb','#fef3c7','#d97706','#2563eb',[['ticket',96,30,1.24],['check',232,54,.6]],'✓'],
  wedding:['#fdf2f8','#fce7f3','#db2777','#f59e0b',[['rings',104,18,1.18],['heart',230,16,.58]],''],
  map:['#ecfeff','#cffafe','#0891b2','#f59e0b',[['globe',104,14,1.18],['pin',230,54,.62]],''],
  mail:['#eff6ff','#dbeafe','#2563eb','#f59e0b',[['mail',96,26,1.2],['phone',228,48,.66]],''],
@@ -1023,6 +1099,24 @@ const SCENES={
  forklift:['#fffbeb','#fef3c7','#d97706','#475569',[['forklift',92,18,1.22],['box',234,18,.56]],''],
  cursor:['#eef2ff','#e0e7ff','#4f46e5','#06b6d4',[['phone',118,10,1.12],['cursor',196,44,.86]],''],
  yoga:['#f0fdf4','#dcfce7','#16a34a','#f59e0b',[['yoga',104,14,1.18],['leaf',228,58,.6]],''],
+
+  appliance:['#ecfeff','#cffafe','#0891b2','#38bdf8',[['fan',104,10,1.2],['plug',228,54,.66]],''],
+  mic:['#fdf4ff','#fae8ff','#a21caf','#f59e0b',[['mic',110,10,1.2],['bubbleQ',222,44,.68]],''],
+  transit:['#eff6ff','#dbeafe','#2563eb','#f59e0b',[['train',104,12,1.18],['pin',230,54,.6]],''],
+  boat:['#ecfeff','#cffafe','#0369a1','#38bdf8',[['boat',100,16,1.22],['pin',232,14,.54]],''],
+  ballot:['#f5f3ff','#ede9fe','#6d28d9','#f59e0b',[['ballot',104,16,1.18],['check',228,56,.62]],'✓'],
+  faucet:['#ecfeff','#cffafe','#0284c7','#38bdf8',[['faucet',106,12,1.18],['wrench',228,58,.62]],''],
+  trash:['#f0fdf4','#dcfce7','#16a34a','#84cc16',[['trash',108,14,1.16],['leaf',226,56,.64]],''],
+  dice:['#fffbeb','#fef3c7','#d97706','#e11d48',[['dice',106,16,1.16],['bubbleQ',226,50,.66]],'?'],
+  stats:['#eff6ff','#dbeafe','#2563eb','#06b6d4',[['calculator',110,10,1.18],['chart',220,54,.66]],''],
+  sleep:['#eef2ff','#e0e7ff','#4338ca','#fbbf24',[['moon',108,14,1.18],['clock',224,54,.64]],''],
+  badge:['#fdf2f8','#fce7f3','#db2777','#2563eb',[['badge',108,10,1.18],['check',228,58,.6]],'✓'],
+  floorplan:['#f8fafc','#e2e8f0','#334155','#f59e0b',[['floorplan',106,14,1.16],['doc',228,56,.62]],''],
+  memorial:['#fdf4ff','#fae8ff','#86198f','#f59e0b',[['candle',112,12,1.18],['heart',226,56,.6]],''],
+  lab:['#f5f3ff','#ede9fe','#7c3aed','#06b6d4',[['flask',108,12,1.18],['magnifier',222,54,.68]],''],
+  lock:['#f8fafc','#e2e8f0','#334155','#f59e0b',[['lock',106,16,1.16],['doc',226,52,.66]],''],
+  medal:['#fffbeb','#fef3c7','#d97706','#e11d48',[['medal',108,12,1.18],['flag',226,52,.66]],''],
+  unlock:['#ecfdf5','#d1fae5','#059669','#f59e0b',[['key',100,26,1.18],['check',228,54,.64]],'✓'],
  crane:['#fff7ed','#ffedd5','#ea580c','#475569',[['crane',96,14,1.2]],'']
 };
 function wordArt(w,vi,cls){
@@ -2589,7 +2683,7 @@ views.shadowing = renderShadowing;
 
 window.__studyTest = { normalizeDictation, dictationDiff, dictDiffHtml, computeStreak, csvCell, ankiCsv, localDateKey, parseCustomSentences, sanitizeCustomSentences, speechScore };
 /* ===== 階段 #23：生字本獨立頁 / 持久化修復 / 全選項發音翻譯 ===== */
-const APP_VERSION = 'v2026.12.24-37';
+const APP_VERSION = 'v2026.12.24-38';
 const SAVE_FAIL_MSG = '無法儲存到生字本：瀏覽器未開放本機儲存或空間已滿（例如無痕模式），請關閉無痕模式或清理空間後再試。';
 /* 補充詞彙表：只收本站題庫實際出現、詞庫/片語庫未命中的選項詞形。
    錯誤形式/錯誤搭配干擾項明確標示，不當正確單字教、不給加入生字本。 */
