@@ -381,3 +381,17 @@ details.card summary{font-size:var(--font-lg);min-height:var(--touch-min)}
 .pos-inline{color:var(--muted);font-size:var(--font-sm)}
 .save-word-btn.saved{font-weight:700}
 .app-version{opacity:.75;font-size:var(--font-sm)}
+
+/* #23 生字本獨立頁＋全選項發音/詞性/繁中 */
+.option-gloss{margin:10px 0}
+.option-gloss h4{margin:10px 0 4px;font-size:var(--font-md)}
+.opt-gloss-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:6px}
+.opt-gloss-row .letter{display:inline-flex;width:26px;height:26px;border-radius:50%;
+  background:var(--surface2);color:var(--text);align-items:center;justify-content:center;
+  font-weight:800;font-size:13.5px;flex:none}
+.opt-gloss-row .gloss-zh{overflow-wrap:anywhere}
+.opt-gloss-row .speak-btn{flex:none}
+@media(max-width:480px){
+  .nav{flex-wrap:wrap}
+  .opt-gloss-row{gap:6px}
+}

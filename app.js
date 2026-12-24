@@ -3,7 +3,7 @@ const D = window.STUDY_DATA;
 const main = document.getElementById('main');
 const store = {
   get(k, d) { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? d; } catch (e) { return d; } },
-  set(k, v) { localStorage.setItem(k, JSON.stringify(v)); }
+  set(k, v) { try { const s = JSON.stringify(v); localStorage.setItem(k, s); return localStorage.getItem(k) === s; } catch (e) { return false; } }
 };
 function esc(s) { return String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
 function fmt(s) { return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); }
@@ -16,7 +16,7 @@ const ACCENTS = [
 ];
 let accent = store.get('accent', 'en-US');
 let shuffleOptions = store.get('shuffleOptions', true);
-/* 全站共用發音設定（模擬試題/單字卡/清單/生字庫/小遊戲/查詞）：口音 + 語速 + 自動發音 + 遊戲回饋 */
+/* 全站共用發音設定（模擬試題/單字卡/清單/生字本/小遊戲/查詞）：口音 + 語速 + 自動發音 + 遊戲回饋 */
 let voiceRate = store.get('voiceRate', 'normal');        // 'slow' | 'normal'
 let autoSpeak = store.get('autoSpeak', false);           // 單字卡翻面自動唸單字+例句
 let gameSpeakFeedback = store.get('gameSpeakFeedback', true); // 小遊戲作答後唸出單字
@@ -235,8 +235,13 @@ function closeNavPanels(except) {
   });
 }
 function go(view) {
+  if (!views[view]) view = 'home';
   currentView = view;
   stopTimers();
+  if (typeof hideLookup === 'function') hideLookup();
+  if (location.hash !== '#' + view) {
+    try { history.pushState(null, '', '#' + view); } catch (e) { location.hash = view; }
+  }
   document.querySelectorAll('#nav button[data-view]').forEach(b => {
     const on = b.dataset.view === view;
     b.classList.toggle('active', on);
@@ -292,9 +297,9 @@ function optionNote(q, j) {
   return { ok: false, text: `✗ ${'ABCD'[j]}. ${opt} — 不選：${reasons[q.part] || '與題意不符'}${named ? '（整體解說已點名此項）' : ''}。` };
 }
 function optionNotesHtml(q) {
-  return `<ul class="opt-notes">${q.options.map((_, j) => {
+  return `<ul class="opt-notes">${q.options.map((o, j) => {
     const n = optionNote(q, j);
-    return `<li class="${n.ok ? 'ok' : 'bad'}">${esc(n.text)}</li>`;
+    return `<li class="${n.ok ? 'ok' : 'bad'}"><div>${esc(n.text)}</div>${optionGlossRowHtml(o, j, q.answer, questionSpeakText(q))}</li>`;
   }).join('')}</ul>`;
 }
 function barsHtml(rows) {
@@ -478,6 +483,8 @@ function renderHome() {
         <h3>Part 5 / 7 攻略</h3><p class="muted">解題步驟拆解，解析可一鍵跳回對應技巧。</p></button>
       <button class="card entry" onclick="go('wrong')"><div class="big">${wrong.length} 題</div>
         <h3>錯題本</h3><p class="muted">自動收錄錯題，重練到掌握。</p></button>
+      <button class="card entry" onclick="go('wordbook')"><div class="big">${savedWordList().length} 詞</div>
+        <h3>生字本</h3><p class="muted">解答後加入的單字，獨立頁面反覆複習與匯出。</p></button>
     </div>
   </div>
   <div class="card"><h2>模擬試題題量分佈</h2>
@@ -527,7 +534,7 @@ function renderTestSetup() {
   ].filter(x => x.qs.length);
   const parts = [...new Set(allQuestions().map(q => q.part))].sort();
   main.innerHTML = `<div class="card"><h2>模擬試題</h2>
-    <p class="muted">選擇練習方式。作答時一次一題，可用答題卡跳題、星號標記；遇到生字可選取文字查詞並加入生字庫。錯題自動進錯題本。</p>
+    <p class="muted">選擇練習方式。作答時一次一題，可用答題卡跳題、星號標記；遇到生字可選取文字查詞並加入生字本。錯題自動進錯題本。</p>
     <h3 style="margin-top:16px">解答方式</h3>
     <div class="btn-row">
       <button class="${answerMode === 'practice' ? 'btn-primary' : ''}" onclick="setAnswerMode('practice')">練習模式（做一題立刻看解答）</button>
@@ -711,21 +718,17 @@ function renderResult(score, byPart, filter) {
 /* ---------- 單字卡 ---------- */
 let srs = null;
 function savedWordsHtml() {
-  const saved = store.get('savedWords', []);
-  if (!saved.length) return '';
-  return `<div class="card"><h3>生字庫（${saved.length} 詞）</h3>
-    <p class="muted">解答後加入或選字收藏的單字，已加入間隔複習，可反覆複習或匯出 Anki。</p><div class="btn-row"><button class="btn-primary" onclick="go('wordbook')">開啟生字本複習</button><button onclick="exportWordbookAnki()">🃏 匯出生字本 Anki CSV</button></div>
-    <table><tr><th>單字</th><th>釋義</th><th></th></tr>
-    ${saved.map((w, i) => `<tr><td><b>${esc(w.word)}</b><div class="muted small">${esc(wordPos(w))}</div></td><td>${esc(w.zh)}</td>
-      <td><button class="speak-btn" title="單字發音" onclick="speak('${esc(w.word).replace(/'/g, "\\'")}')">🔊 單字</button>
-      ${w.example ? `<button class="speak-btn" title="例句發音" onclick="speak(savedExample(${i}))">🔊 例句</button>` : ''}
-      <button class="speak-btn" onclick="removeSaved(${i})">移除</button></td></tr>`).join('')}
-    </table></div>`;
+  const saved = savedWordList();
+  return `<div class="card"><h3>生字本（${saved.length} 詞）</h3>
+    <p class="muted">解答後加入或選字收藏的單字都在獨立的生字本頁面，可反覆複習或匯出 Anki。</p>
+    <div class="btn-row"><button class="btn-primary" onclick="go('wordbook')">開啟生字本</button><button onclick="exportWordbookAnki()">🃏 匯出生字本 Anki CSV</button></div></div>`;
 }
 function savedExample(i) { return (store.get('savedWords', [])[i] || {}).example || ''; }
 function removeSaved(i) {
-  const saved = store.get('savedWords', []);
-  saved.splice(i, 1); store.set('savedWords', saved); renderVocab();
+  const saved = savedWordList();
+  saved.splice(i, 1);
+  if (!writeSavedWords(saved)) { alert(SAVE_FAIL_MSG); return; }
+  renderVocab();
 }
 
 /* ---------- 難度分級（五色） ---------- */
@@ -862,7 +865,7 @@ function renderVocab() {
 function startSrs(themeIdx) {
   const s = store.get('srs', {});
   let pool = D.vocab.flatMap((v, vi) => v.words.map(w => ({ ...w, theme: v.theme, vi })));
-  if (themeIdx == null) pool = pool.concat(store.get('savedWords', []).map(w => ({ ...w, theme: '生字庫', vi: -1 })));
+  if (themeIdx == null) pool = pool.concat(savedWordList().map(w => ({ ...w, theme: '生字本', vi: -1 })));
   if (themeIdx != null) pool = pool.filter(w => w.vi === themeIdx);
   pool = byLevel(pool);
   pool.sort((a, b) => ((s[a.word]?.due || 0) - (s[b.word]?.due || 0)));
@@ -1091,7 +1094,7 @@ function grammarPick(gi, qi, j) {
   document.getElementById(`g${gi}q${qi}fb`).innerHTML = (ok
     ? `<p class="correct">✓ 正確：${'ABCD'[q[2]]}. ${esc(q[1][q[2]])}，符合本單元「${esc(D.grammar[gi].title)}」的規則。</p>`
     : `<p class="wrong">✗ 不對，你選 ${'ABCD'[j]}. ${esc(q[1][j])}；正確是 ${'ABCD'[q[2]]}. ${esc(q[1][q[2]])}。回看上方講解的規則再想一次。</p>`)
-    + answerWordHtml(q[1][q[2]], fillBlank(q[0], q[1][q[2]])) + sentenceAnswerHtml(fillBlank(q[0], q[1][q[2]]), '朗讀完整句');
+    + optionsGlossHtml(q[1], q[2], fillBlank(q[0], q[1][q[2]])) + sentenceAnswerHtml(fillBlank(q[0], q[1][q[2]]), '朗讀完整句');
 }
 
 /* ---------- 字根 ---------- */
@@ -1241,7 +1244,13 @@ function gamePick(j) {
     game.wrongWords.push(game.cur.w);
   }
   if (gameSpeakFeedback) speak(game.cur.w.word);
-  setTimeout(() => { if (game && currentView === 'game') nextGameQ(); }, gameSpeakFeedback ? 1500 : 700);
+  const area = document.getElementById('gameArea');
+  if (area) area.insertAdjacentHTML('beforeend',
+    game.mode === 'listen-spell'
+      ? optionsGlossHtml(game.cur.options, game.cur.answer, game.cur.w.example)
+      : answerWordHtml(game.cur.w.word, game.cur.w.example));
+  setTimeout(() => { if (game && currentView === 'game') nextGameQ(); },
+    game.mode === 'listen-spell' ? 2800 : gameSpeakFeedback ? 1500 : 700);
 }
 function endGame(poolEmpty) {
   stopTimers();
@@ -1374,8 +1383,7 @@ function showLookup(raw) {
   const clean = String(raw || '').trim().replace(/[^A-Za-z-]/g, '');
   if (!clean) return;
   lookupCurrent = hit || { word: clean.toLowerCase(), zh: '（詞庫未收錄，可先收藏）', example: '' };
-  const saved = store.get('savedWords', []);
-  const already = saved.some(x => x.word === lookupCurrent.word);
+  const already = isSavedWord(lookupCurrent.word);
   const div = document.createElement('div');
   div.id = 'lookupPop'; div.className = 'lookup-pop';
   div.innerHTML = `<div class="lookup-head"><b>${esc(lookupCurrent.word)}</b>
@@ -1385,20 +1393,26 @@ function showLookup(raw) {
     <p>${esc(lookupCurrent.zh)}</p>
     ${lookupCurrent.example ? `<p class="muted">${esc(lookupCurrent.example)}</p>` : ''}
     <div class="btn-row">${already
-      ? '<span class="correct">✓ 已在生字庫</span>'
-      : '<button class="btn-primary" onclick="saveLookup()">＋ 加入生字庫（進 SRS 複習）</button>'}</div>`;
+      ? '<span class="correct">✓ 已在生字本</span>'
+      : '<button class="btn-primary" onclick="saveLookup()">＋ 加入生字本（進 SRS 複習）</button>'}</div>`;
   document.body.appendChild(div);
 }
 function hideLookup() { const el = document.getElementById('lookupPop'); if (el) el.remove(); }
 function saveLookup() {
   if (!lookupCurrent) return;
-  const saved = store.get('savedWords', []);
-  if (!saved.some(x => x.word === lookupCurrent.word)) {
-    saved.push({ word: lookupCurrent.word, zh: lookupCurrent.zh, example: lookupCurrent.example || '' });
-    store.set('savedWords', saved);
+  const saved = savedWordList();
+  if (!saved.some(x => x.word.toLowerCase() === lookupCurrent.word.toLowerCase())) {
+    const g = glossOption(lookupCurrent.word);
+    saved.push({ word: lookupCurrent.word, pos: g.pos || '', zh: lookupCurrent.zh,
+      example: lookupCurrent.example || g.example || '', level: g.level || 0, theme: g.theme || '' });
+    if (!writeSavedWords(saved)) { alert(SAVE_FAIL_MSG); return; }
   }
-  const s = store.get('srs', {});
-  if (!s[lookupCurrent.word]) { s[lookupCurrent.word] = { interval: 1, due: Date.now(), seen: 0 }; store.set('srs', s); }
+  try {
+    const s = store.get('srs', {});
+    if (s && typeof s === 'object' && !srsStateFor(s, lookupCurrent.word)) {
+      s[lookupCurrent.word] = { interval: 1, due: Date.now(), seen: 0 }; store.set('srs', s);
+    }
+  } catch (e) {}
   showLookup(lookupCurrent.word);
 }
 document.addEventListener('mouseup', () => {
@@ -1495,7 +1509,7 @@ function ftPick(j) {
   document.getElementById('ftExplain').innerHTML = `
     <div class="explain"><b>${ok ? '✓ 答對' : j < 0 ? '⏱ 超時' : '✗ 答錯'}。</b>
     正確答案：<b>${'ABCD'[ft.curAns]}. ${esc(q.options[0])}</b>
-    ${answerWordHtml(q.options[0], ftFull)}${sentenceAnswerHtml(ftFull, '朗讀完整句', q.sentenceZh || sentenceZhOf(fillBlank(q.q, q.options ? q.options[0] : '')) || (String(q.mode||'').includes('核心') ? '' : q.zh))}
+    ${optionsGlossHtml(ft.curOpts, ft.curAns, ftFull)}${sentenceAnswerHtml(ftFull, '朗讀完整句', q.sentenceZh || sentenceZhOf(fillBlank(q.q, q.options ? q.options[0] : '')) || (String(q.mode||'').includes('核心') ? '' : q.zh))}
     💡 觀念解析：${esc(q.explain)}</div>
     <div class="btn-row"><button class="btn-primary" onclick="ft.idx++;ftNext()">${ft.idx + 1 >= ft.qs.length ? '看結果' : '下一題'}</button></div>`;
 }
@@ -1503,9 +1517,8 @@ function ftCardHtml(q, i, histMode) {
   const opts = q.options;
   return `<div class="card"><div class="q-head"><span class="tag">Mode: ${esc(q.mode)}</span>
     <span class="tag">Level: ${q.level}</span>${q.status === 'pending' ? '<span class="tag">待考</span>' : ''}</div>
-    ${answerWordHtml(opts[0], fillBlank(q.q, opts[0]))}${sentenceAnswerHtml(fillBlank(q.q, opts[0]), '朗讀完整句', q.sentenceZh || sentenceZhOf(fillBlank(q.q, q.options ? q.options[0] : '')) || (String(q.mode||'').includes('核心') ? '' : q.zh))}
+    ${optionsGlossHtml(opts, 0, fillBlank(q.q, opts[0]))}${sentenceAnswerHtml(fillBlank(q.q, opts[0]), '朗讀完整句', q.sentenceZh || sentenceZhOf(fillBlank(q.q, q.options ? q.options[0] : '')) || (String(q.mode||'').includes('核心') ? '' : q.zh))}
     <div class="explain">💡 觀念解析<br>${esc(q.explain)}</div>
-    ${opts.map((o, j) => `<p class="${j === 0 ? 'correct' : 'muted'}">(${'ABCD'[j]}) ${esc(o)}${j === 0 ? ' ✓' : ''}</p>`).join('')}
     ${histMode ? `<div class="btn-row"><button onclick="ftRemove(${i})">移除錯題</button>
       <button onclick="ftTogglePending(${i})">${q.status === 'pending' ? '取消待考' : '歸為待考'}</button></div>` : ''}
     </div>`;
@@ -1648,7 +1661,6 @@ const views = {
   grammar: renderGrammar, roots: renderRoots, game: renderGame, fasttrack: renderFastTrack, swiper: renderSwiper,
   wrong: renderWrong, scores: renderScores, guides: renderGuides
 };
-go('home');
 
 /* ===== 階段 #16：聽寫 / 學習統計 / 匯出匯入 / Anki（附加模組） ===== */
 function localDateKey(d) {
@@ -1821,7 +1833,9 @@ function importProgressFile(input) {
     PROGRESS_KEYS.forEach(k => localStorage.removeItem(k));
     entries.forEach(([k, v]) => {
       const val = k === 'customSentences' && typeof sanitizeCustomSentences === 'function'
-        ? sanitizeCustomSentences(v) : v;
+        ? sanitizeCustomSentences(v)
+        : k === 'savedWords' && typeof sanitizeSavedWords === 'function'
+          ? sanitizeSavedWords(v) : v;
       localStorage.setItem(k, typeof val === 'string' ? val : JSON.stringify(val));
     });
     alert('匯入完成，頁面將重新整理。');
@@ -1915,7 +1929,6 @@ views.stats = renderStats;
         </div>
       </div>`);
   };
-  if (currentView === 'home') views.home();
 })();
 
 /* ===== 階段 #17：跟讀錄音對照 / 匯入自有句子 / 語音辨識粗評 ===== */
@@ -2192,55 +2205,180 @@ views.shadowing = renderShadowing;
 
 
 window.__studyTest = { normalizeDictation, dictationDiff, computeStreak, csvCell, ankiCsv, localDateKey, parseCustomSentences, sanitizeCustomSentences, speechScore };
-
-/* ===== 階段 #22：解答生字列 / 生字本（Anki 清單） ===== */
-const APP_VERSION = 'v2026.12.23-22';
+/* ===== 階段 #23：生字本獨立頁 / 持久化修復 / 全選項發音翻譯 ===== */
+const APP_VERSION = 'v2026.12.24-23';
+const SAVE_FAIL_MSG = '無法儲存到生字本：瀏覽器未開放本機儲存或空間已滿（例如無痕模式），請關閉無痕模式或清理空間後再試。';
+/* 補充詞彙表：只收本站題庫實際出現、詞庫/片語庫未命中的選項詞形。
+   錯誤形式/錯誤搭配干擾項明確標示，不當正確單字教、不給加入生字本。 */
+const OPTION_GLOSS = {"$12.99 per pound":["名詞片語","每磅 12.99 美元"],"$3.50 each":["名詞片語","每個 3.50 美元"],"$4.20 per loaf":["名詞片語","每條（麵包）4.20 美元"],"3:00":["時間","三點"],"3:40":["時間","三點四十"],"4:00":["時間","四點"],"4:40":["時間","四點四十"],"a":["冠詞","一個（子音音素前）"],"a broken screen":["名詞片語","破掉的螢幕"],"a coffee bar":["名詞片語","咖啡吧"],"a customer survey":["名詞片語","顧客問卷調查"],"a factory shutdown":["名詞片語","工廠停工"],"a few":["數量詞","一些（可數，肯定）"],"a group discount":["名詞片語","團體折扣"],"a holiday":["名詞片語","假日"],"a job fair":["名詞片語","就業博覽會"],"a little":["數量詞","一點（不可數，肯定）"],"a lost password":["名詞片語","遺失的密碼"],"a marketing campaign":["名詞片語","行銷活動"],"a marketing seminar":["名詞片語","行銷研討會"],"a mechanical problem":["名詞片語","機械問題"],"a merger":["名詞片語","合併"],"a new logo":["名詞片語","新標誌"],"a paper schedule":["名詞片語","紙本時刻表"],"a photo id":["名詞片語","附照片證件"],"a product launch":["名詞片語","產品發表"],"a prototype":["名詞片語","原型"],"a receipt":["名詞片語","收據"],"a report":["名詞片語","報告"],"a request form":["名詞片語","申請表"],"a reservation receipt":["名詞片語","訂位收據"],"a restaurant":["名詞片語","餐廳"],"a slow printer":["名詞片語","很慢的印表機"],"a staff shortage":["名詞片語","人力短缺"],"a strike":["名詞片語","罷工"],"a student id":["名詞片語","學生證"],"a supplier contract":["名詞片語","供應商合約"],"a telephone hotline":["名詞片語","電話專線"],"a training course":["名詞片語","訓練課程"],"a weak battery":["名詞片語","沒電的電池"],"about":["介系詞／副詞","關於；大約"],"accuracy":["名詞","準確性"],"accurateness":["名詞","準確（較少用，常用 accuracy）"],"add":["動詞","增加；加入"],"addition":["名詞","增加；添加"],"advice":["名詞","建議（不可數）"],"afford":["動詞","負擔得起"],"after":["介系詞／連接詞","在……之後"],"after the conference":["介系詞片語","會議之後"],"ai 與 psd":["名詞片語","AI 與 PSD（檔案格式）"],"airport transfer":["名詞片語","機場接送"],"along of":["錯誤形式","文法錯誤的干擾形式（不合此題句構，勿當正確用法記）"],"although":["連接詞","雖然；儘管"],"although of":["錯誤形式","文法錯誤的干擾形式（不合此題句構，勿當正確用法記）"],"among":["介系詞","在……之中（三者以上）"],"an":["冠詞","一個（母音音素前）"],"an invoice":["名詞片語","一張發票"],"an online form":["名詞片語","線上表單"],"and":["連接詞","和；而且"],"apply at":["錯誤搭配","錯誤用法（干擾項）；正確為 apply to／apply for（向……申請／申請……）"],"apply to":["動詞片語","向……申請；適用於"],"apply with":["錯誤搭配","錯誤用法（干擾項）；正確為 apply to／apply for（向……申請／申請……）"],"approvable":["形容詞","可批准的（較少用）"],"approval":["名詞","批准"],"approve":["動詞","批准；贊成"],"approvingly":["副詞","贊許地"],"april":["名詞","四月"],"april 1":["日期","4 月 1 日"],"april 20":["日期","4 月 20 日"],"april 6":["日期","4 月 6 日"],"are":["動詞","是（複數／you）"],"arose":["動詞","出現；產生（過去式）"],"arrive":["動詞","抵達"],"arrive the deadline":["錯誤搭配","錯誤用法（干擾項）；正確為 meet the deadline（趕上期限）"],"arrived":["動詞","抵達（過去式）"],"arrives":["動詞","抵達（第三人稱單數）"],"arriving":["動詞","抵達（現在分詞）"],"at":["介系詞","在（地點／時間點）"],"at accordance with":["錯誤搭配","錯誤用法（干擾項）；正確為 in accordance with（依照）"],"at behalf of":["錯誤搭配","錯誤用法（干擾項）；正確為 on behalf of（代表）"],"at his hotel":["介系詞片語","在他住的飯店"],"at of":["錯誤形式","文法錯誤的干擾形式（不合此題句構，勿當正確用法記）"],"at terms of":["錯誤搭配","錯誤用法（干擾項）；正確為 in terms of（就……而言）"],"at to":["錯誤形式","文法錯誤的干擾形式（不合此題句構，勿當正確用法記）"],"ate of":["錯誤形式","文法錯誤的干擾形式（不合此題句構，勿當正確用法記）"],"attend":["動詞","出席；參加"],"attended":["動詞","出席（過去式）"],"attentive":["形容詞","專心的；體貼的"],"attentively":["副詞","專心地"],"authoritative":["形容詞","權威的"],"authoritatively":["副詞","權威地"],"authorization":["名詞","授權"],"authorize":["動詞","授權；批准"],"avail":["動詞","利用（avail oneself of）"],"availability":["名詞","可用性；空檔"],"availably":["副詞","可用地（非標準常用形，干擾項）"],"aware for":["錯誤搭配","錯誤用法（干擾項）；正確為 aware of（意識到）"],"aware of":["形容詞片語","意識到；知道"],"aware to":["錯誤搭配","錯誤用法（干擾項）；正確為 aware of（意識到）"],"aware with":["錯誤搭配","錯誤用法（干擾項）；正確為 aware of（意識到）"],"bad weather":["名詞片語","壞天氣"],"be":["動詞","是；在（原形）"],"because":["連接詞","因為"],"been":["動詞","是（過去分詞）"],"before":["介系詞／連接詞","在……之前"],"before friday":["介系詞片語","週五之前"],"beneficial":["形容詞","有益的"],"beneficially":["副詞","有益地"],"benefitment":["錯誤形式","非標準詞形（benefit 的錯誤名詞形，干擾項）"],"best":["形容詞／副詞","最好的；最好地（最高級）"],"better":["形容詞／副詞","更好的；更好地（比較級）"],"between":["介系詞","在……之間（兩者）"],"between of":["錯誤形式","文法錯誤的干擾形式（不合此題句構，勿當正確用法記）"],"boarding passes":["名詞片語","登機證（複數）"],"bore":["動詞","使厭煩"],"bored":["形容詞","感到無聊的"],"boredom":["名詞","無聊"],"bores":["動詞","使厭煩（第三人稱單數）"],"boring":["形容詞","令人無聊的"],"boring is":["錯誤形式","文法錯誤的干擾形式（不合此題句構，勿當正確用法記）"],"borrow a spare":["動詞片語","借備用的"],"build":["動詞","建造"],"building of":["錯誤形式","文法錯誤的干擾形式（不合此題句構，勿當正確用法記）"],"builds":["動詞","建造（第三人稱單數）"],"built":["動詞","建造（過去式／過去分詞）"],"but":["連接詞","但是"],"but of":["錯誤形式","文法錯誤的干擾形式（不合此題句構，勿當正確用法記）"],"buy a laptop":["動詞片語","買筆電"],"by":["介系詞","藉由；在……旁；不晚於"],"by accordance with":["錯誤搭配","錯誤用法（干擾項）；正確為 in accordance with（依照）"],"by behalf of":["錯誤搭配","錯誤用法（干擾項）；正確為 on behalf of（代表）"],"by buying salmon":["介系詞片語","藉由買鮭魚"],"by four o'clock":["介系詞片語","四點前"],"by noon":["介系詞片語","中午前"],"by of":["錯誤形式","文法錯誤的干擾形式（不合此題句構，勿當正確用法記）"],"by six o'clock":["介系詞片語","六點前"],"by terms of":["錯誤搭配","錯誤用法（干擾項）；正確為 in terms of（就……而言）"],"by two o'clock":["介系詞片語","兩點前"],"call":["動詞／名詞","打電話；電話"],"call a client":["動詞片語","打電話給客戶"],"called":["動詞","打電話（過去式）"],"calling":["動詞","打電話（現在分詞）"],"calls":["動詞／名詞","打電話（第三人稱）；電話（複數）"],"can to":["錯誤形式","情態動詞後不加 to（干擾項）"],"cancel the meeting":["動詞片語","取消會議"],"care":["名詞／動詞","照顧；關心"],"careful":["形容詞","小心的"],"carefully":["副詞","小心地"],"carefulness":["名詞","謹慎"],"caring":["形容詞","關懷的"],"catches":["動詞","抓住；趕上（第三人稱單數）"],"clarify":["動詞","澄清"],"clarity":["名詞","清晰"],"clear":["形容詞／動詞","清楚的；清除"],"clearing":["名詞／動詞","空地；清除（現在分詞）"],"clearly":["副詞","清楚地"],"closure":["名詞","關閉；停業"],"collaborate":["動詞","合作"],"collaboration":["名詞","合作"],"collaborative":["形容詞","合作的"],"collaboratively":["副詞","合作地"],"committed for":["錯誤搭配","錯誤用法（干擾項）；正確為 committed to（致力於）"],"committed of":["錯誤搭配","錯誤用法（干擾項）；正確為 committed to（致力於）"],"committed to":["形容詞片語","致力於；承諾"],"committed with":["錯誤搭配","錯誤用法（干擾項）；正確為 committed to（致力於）"],"compatibility":["名詞","相容性"],"compatibilize":["錯誤形式","非標準詞形（干擾項）"],"compatibly":["副詞","相容地"],"compete":["動詞","競爭"],"competition":["名詞","競爭；比賽"],"competitive":["形容詞","有競爭力的"],"competitively":["副詞","競爭地"],"complete":["動詞／形容詞","完成；完整的"],"complete of":["錯誤形式","文法錯誤的干擾形式（不合此題句構，勿當正確用法記）"],"completed of":["錯誤形式","文法錯誤的干擾形式（不合此題句構，勿當正確用法記）"],"completely":["副詞","完全地"],"completeness":["名詞","完整性"],"completing of":["錯誤形式","文法錯誤的干擾形式（不合此題句構，勿當正確用法記）"],"completion":["名詞","完成"],"compliment":["名詞／動詞","讚美"],"complimentary":["形容詞","免費的；讚美的"],"complimentary is":["錯誤形式","文法錯誤的干擾形式（不合此題句構，勿當正確用法記）"],"compliments":["名詞","讚美（複數）"],"comprehend":["動詞","理解"],"comprehension":["名詞","理解"],"confide":["動詞","吐露；信賴"],"confidence":["名詞","信心"],"considerable":["形容詞","相當大的"],"considerably":["副詞","相當地"],"consideration":["名詞","考慮；體諒"],"consistency":["名詞","一致性"],"consistent":["形容詞","一致的"],"consistently":["副詞","一貫地"],"consists by":["錯誤搭配","錯誤用法（干擾項）；正確為 consists of（由……組成）"],"consists from":["錯誤搭配","錯誤用法（干擾項）；正確為 consists of（由……組成）"],"consists of":["動詞片語","由……組成"],"consists with":["錯誤搭配","錯誤用法（干擾項）；正確為 consists of（由……組成）"],"consolidate":["動詞","鞏固；合併"],"consolidatedly":["錯誤形式","非標準副詞形（干擾項）"],"consolidation":["名詞","鞏固；合併"],"consolidator":["名詞","整合者"],"cooking and dance":["名詞片語","烹飪與舞蹈"],"could":["情態助動詞","可以；能（過去／委婉）"],"covered drinks":["名詞片語","附蓋飲料"],"decide":["動詞","決定"],"decisive":["形容詞","果斷的；決定性的"],"decisively":["副詞","果斷地"],"depend at":["錯誤搭配","錯誤用法（干擾項）；正確為 depend on（依賴）"],"depend from":["錯誤搭配","錯誤用法（干擾項）；正確為 depend on（依賴）"],"depend in":["錯誤搭配","錯誤用法（干擾項）；正確為 depend on（依賴）"],"depend on":["動詞片語","依賴；取決於"],"dependable":["形容詞","可靠的"],"dependably":["副詞","可靠地"],"dependence":["名詞","依賴"],"despite of":["錯誤搭配","錯誤用法（干擾項）；正確為 despite／in spite of（儘管）"],"detailedly":["錯誤形式","非標準副詞形，應為 in detail（干擾項）"],"detailing of":["錯誤形式","文法錯誤的干擾形式（不合此題句構，勿當正確用法記）"],"details of":["錯誤形式","文法錯誤的干擾形式（不合此題句構，勿當正確用法記）"],"dispense":["動詞","分發；免除（dispense with）"],"do":["動詞／助動詞","做"],"do a decision":["錯誤搭配","錯誤用法（干擾項）；正確為 make a decision（做決定）"],"do advantage of":["錯誤搭配","錯誤用法（干擾項）；正確為 take advantage of（利用）"],"do attention to":["錯誤搭配","錯誤用法（干擾項）；正確為 pay attention to（注意）"],"do into account":["錯誤搭配","錯誤用法（干擾項）；正確為 take into account（考慮）"],"do the deadline":["錯誤搭配","錯誤用法（干擾項）；正確為 meet the deadline（趕上期限）"],"does":["動詞／助動詞","做（第三人稱單數）"],"done significant progress":["錯誤搭配","錯誤用法（干擾項）；正確為 made significant progress（取得重大進展）"],"during":["介系詞","在……期間"],"during of":["錯誤形式","文法錯誤的干擾形式（不合此題句構，勿當正確用法記）"],"eat":["動詞","吃"],"eaten":["動詞","吃（過去分詞）"],"eats":["動詞","吃（第三人稱單數）"],"economic":["形容詞","經濟的（有關經濟）"],"economical":["形容詞","節省的；划算的"],"economics":["名詞","經濟學"],"economy":["名詞","經濟；節約"],"effect":["名詞","效果；影響"],"effective":["形容詞","有效的"],"effects are":["錯誤形式","文法錯誤的干擾形式（不合此題句構，勿當正確用法記）"],"efficaciousness":["名詞","有效性（較少用）"],"efficiencies are":["錯誤形式","文法錯誤的干擾形式（不合此題句構，勿當正確用法記）"],"eleven":["數詞","十一"],"eligible for":["形容詞片語","有資格獲得"],"eligible of":["錯誤搭配","錯誤用法（干擾項）；正確為 eligible for（有資格）"],"eligible to":["形容詞片語","有資格做（eligible to do）"],"eligible with":["錯誤搭配","錯誤用法（干擾項）；正確為 eligible for（有資格）"],"evaluative":["形容詞","評估的"],"evaluatively":["副詞","評估地（較少用）"],"every":["限定詞","每個"],"every friday":["副詞片語","每週五"],"expandedly":["錯誤形式","非標準副詞形（干擾項）"],"expansion":["名詞","擴張；擴建"],"expansive":["形容詞","廣闊的；擴張的"],"expansively":["副詞","廣闊地"],"expedite":["動詞","加速處理"],"expedition":["名詞","遠征；探險"],"expeditious":["形容詞","迅速的"],"expeditiously":["副詞","迅速地"],"familiar for":["錯誤搭配","錯誤用法（干擾項）；正確為 familiar with（熟悉）"],"familiar of":["錯誤搭配","錯誤用法（干擾項）；正確為 familiar with（熟悉）"],"familiar to":["形容詞片語","為……所熟悉"],"familiar with":["形容詞片語","熟悉"],"fast":["形容詞／副詞","快的；快速地"],"faster":["形容詞／副詞","更快的（比較級）"],"fastest of":["錯誤形式","文法錯誤的干擾形式（不合此題句構，勿當正確用法記）"],"fastly":["錯誤形式","非標準副詞形，fast 本身即副詞（干擾項）"],"feasibility":["名詞","可行性"],"feasible":["形容詞","可行的"],"feasibleness":["名詞","可行（較少用，常用 feasibility）"],"feasibly":["副詞","可行地"],"few":["形容詞／代名詞","很少（可數）"],"fill":["動詞","填寫；裝滿"],"filled":["動詞","填寫（過去式）"],"filling":["動詞／名詞","填寫（現在分詞）；餡料"],"financial":["形容詞","財務的"],"financially":["副詞","財務上"],"financier":["名詞","金融家"],"finish":["動詞","完成"],"finished":["動詞","完成（過去式）"],"finished yesterday":["動詞片語","昨天完成（過去時間）"],"finishes":["動詞","完成（第三人稱單數）"],"finishing":["動詞","完成（現在分詞）"],"first floor":["名詞片語","一樓"],"flexibly":["副詞","彈性地"],"flexing":["動詞","彎曲（現在分詞）"],"flight information":["名詞片語","航班資訊"],"fluency":["名詞","流利"],"fluent":["形容詞","流利的"],"fluently":["副詞","流利地"],"fluently are":["錯誤形式","文法錯誤的干擾形式（不合此題句構，勿當正確用法記）"],"fluents":["錯誤形式","非標準複數形（干擾項）"],"food":["名詞","食物"],"for":["介系詞","為了；給；持續（期間）"],"for exam season":["介系詞片語","為了考試季"],"for of":["錯誤形式","文法錯誤的干擾形式（不合此題句構，勿當正確用法記）"],"for renovations":["介系詞片語","為了整修"],"found":["動詞","創立；找到（過去式）"],"founded":["動詞","創立（過去式）"],"founding":["名詞／形容詞","創立；創始的"],"founds":["動詞","創立（第三人稱單數）"],"free breakfast":["名詞片語","免費早餐"],"free luggage storage":["名詞片語","免費行李寄存"],"friday":["名詞","週五"],"from":["介系詞","從……來"],"from of":["錯誤形式","文法錯誤的干擾形式（不合此題句構，勿當正確用法記）"],"get":["動詞","得到；變得"],"get advantage from":["錯誤搭配","錯誤用法（干擾項）；正確為 take advantage of（利用）"],"get into account":["錯誤搭配","錯誤用法（干擾項）；正確為 take into account（考慮）"],"give a decision":["錯誤搭配","錯誤用法（干擾項）；正確為 make a decision（做決定）"],"good":["形容詞","好的"],"goods more":["錯誤形式","詞序錯誤（干擾項）"],"goods most":["錯誤形式","詞序錯誤（干擾項）"],"gotten significant progress":["錯誤搭配","錯誤用法（干擾項）；正確為 made significant progress（取得重大進展）"],"group discussions":["名詞片語","小組討論"],"grow":["動詞","成長；種植"],"growing":["形容詞／動詞","成長中的"],"grown":["動詞","成長（過去分詞）"],"growth":["名詞","成長"],"had":["動詞／助動詞","有；已經（過去式）"],"had attended":["動詞片語","已經出席（過去完成式）"],"had done":["動詞片語","已經做完（過去完成式）"],"had started":["動詞片語","已經開始（過去完成式）"],"has":["動詞／助動詞","有；已經（第三人稱單數）"],"has worked":["動詞片語","已經工作（現在完成式）"],"have":["動詞／助動詞","有；已經"],"heavier":["形容詞","更重的（比較級）"],"heaviest of":["錯誤形式","文法錯誤的干擾形式（不合此題句構，勿當正確用法記）"],"heavily":["副詞","沉重地；大量地"],"heavy":["形容詞","重的"],"heavy snow":["名詞片語","大雪"],"her":["代名詞／所有格","她（受格）；她的"],"hers":["代名詞","她的（所有格代名詞）"],"herself":["代名詞","她自己"],"high prices":["名詞片語","高價格"],"hold the deadline":["錯誤搭配","錯誤用法（干擾項）；正確為 meet the deadline（趕上期限）"],"hot":["形容詞","熱的"],"hotel reservations":["名詞片語","飯店訂房"],"hotly":["副詞","激烈地"],"hotter":["形容詞","更熱的（比較級）"],"hottest of":["錯誤形式","文法錯誤的干擾形式（不合此題句構，勿當正確用法記）"],"however":["副詞","然而"],"i":["代名詞","我（主格）"],"if":["連接詞","如果"],"impatient":["形容詞","不耐煩的"],"implement":["動詞","實施"],"implementable":["形容詞","可實施的"],"implementation":["名詞","實施"],"implementer":["名詞","實施者"],"importance":["名詞","重要性"],"important":["形容詞","重要的"],"importantly":["副詞","重要地"],"in":["介系詞","在……裡"],"in addition for":["錯誤搭配","錯誤用法（干擾項）；正確為 in addition to（除了……之外）"],"in addition of":["錯誤搭配","錯誤用法（干擾項）；正確為 in addition to（除了……之外）"],"in addition with":["錯誤搭配","錯誤用法（干擾項）；正確為 in addition to（除了……之外）"],"in charge at":["錯誤搭配","錯誤用法（干擾項）；正確為 in charge of（負責）"],"in charge for":["錯誤搭配","錯誤用法（干擾項）；正確為 in charge of（負責）"],"in charge with":["錯誤搭配","錯誤用法（干擾項）；正確為 in charge of（負責）"],"in favor for":["錯誤搭配","錯誤用法（干擾項）；正確為 in favor of（支持）"],"in favor to":["錯誤搭配","錯誤用法（干擾項）；正確為 in favor of（支持）"],"in favor with":["錯誤搭配","錯誤用法（干擾項）；正確為 in favor of（支持）"],"in of":["錯誤形式","文法錯誤的干擾形式（不合此題句構，勿當正確用法記）"],"in response for":["錯誤搭配","錯誤用法（干擾項）；正確為 in response to（回應）"],"in response of":["錯誤搭配","錯誤用法（干擾項）；正確為 in response to（回應）"],"in response with":["錯誤搭配","錯誤用法（干擾項）；正確為 in response to（回應）"],"inadvertence":["名詞","疏忽"],"inadvertency":["名詞","疏忽（較少用）"],"inadvertent":["形容詞","無意的"],"inadvertently":["副詞","無意地"],"indispensability":["名詞","不可或缺"],"indispensable":["形容詞","不可或缺的"],"indispensably":["副詞","不可或缺地"],"install video equipment":["動詞片語","安裝視訊設備"],"instead":["副詞","反而；代替"],"into":["介系詞","進入……裡"],"is":["動詞","是（第三人稱單數）"],"is meeting":["動詞片語","正在開會／會面（現在進行式）"],"jpg 與 gif":["名詞片語","JPG 與 GIF（圖片格式）"],"june":["名詞","六月"],"larger windows":["名詞片語","更大的窗戶"],"late checkout":["名詞片語","延遲退房"],"launching of":["錯誤形式","文法錯誤的干擾形式（不合此題句構，勿當正確用法記）"],"lifted":["動詞","舉起；解除（過去式）"],"little":["形容詞／代名詞","很少（不可數）"],"lock":["動詞／名詞","鎖"],"locked":["動詞","鎖上（過去式）"],"locking of":["錯誤形式","文法錯誤的干擾形式（不合此題句構，勿當正確用法記）"],"locks":["動詞／名詞","鎖（第三人稱／複數）"],"low demand":["名詞片語","需求低"],"luggage tags":["名詞片語","行李吊牌"],"made significant progress":["動詞片語","取得重大進展"],"make":["動詞","做；製造"],"make advantage of":["錯誤搭配","錯誤用法（干擾項）；正確為 take advantage of（利用）"],"make into account":["錯誤搭配","錯誤用法（干擾項）；正確為 take into account（考慮）"],"many":["數量詞","許多（可數）"],"march":["名詞","三月"],"march 20":["日期","3 月 20 日"],"may":["情態助動詞","可以；可能"],"may 12–18":["日期","5 月 12–18 日"],"may 1–7":["日期","5 月 1–7 日"],"me":["代名詞","我（受格）"],"meal vouchers":["名詞片語","餐券"],"meet the client":["動詞片語","見客戶"],"meet the deadline":["動詞片語","趕上期限"],"meets":["動詞","見面；符合（第三人稱單數）"],"met":["動詞","見面（過去式）"],"meticulosity":["錯誤形式","非標準名詞形（干擾項）"],"meticulousness":["名詞","一絲不苟"],"might":["情態助動詞","可能"],"mine":["代名詞","我的（所有格代名詞）"],"monday":["名詞","週一"],"more":["數量詞／副詞","更多；更"],"more goods":["名詞片語","更多商品"],"moreover":["副詞","此外；而且"],"most":["數量詞／副詞","最多；最"],"most goods":["名詞片語","大多數商品"],"most of":["數量詞片語","大多數的"],"move their desks":["動詞片語","搬他們的桌子"],"much":["數量詞","許多（不可數）"],"much of":["數量詞片語","許多（不可數）"],"must":["情態助動詞","必須"],"must to":["錯誤形式","must 後接原形不加 to（干擾項）"],"musting":["錯誤形式","非標準詞形（干擾項）"],"musts":["錯誤形式","非標準詞形（干擾項）"],"my":["所有格","我的"],"near":["介系詞／形容詞","靠近；近的"],"nearer of":["錯誤形式","文法錯誤的干擾形式（不合此題句構，勿當正確用法記）"],"nearly":["副詞","幾乎"],"nearness":["名詞","接近"],"negotiable":["形容詞","可協商的"],"negotiate":["動詞","協商"],"next month":["名詞片語","下個月"],"next week":["名詞片語","下週"],"oak street 公共停車場":["名詞片語","Oak Street 公共停車場"],"of":["介系詞","……的"],"on":["介系詞","在……上"],"on accordance with":["錯誤搭配","錯誤用法（干擾項）；正確為 in accordance with（依照）"],"on of":["錯誤形式","文法錯誤的干擾形式（不合此題句構，勿當正確用法記）"],"on terms of":["錯誤搭配","錯誤用法（干擾項）；正確為 in terms of（就……而言）"],"one week":["名詞片語","一週"],"online orders":["名詞片語","線上訂單"],"open":["動詞／形容詞","打開；開著的"],"opened":["動詞","打開（過去式）"],"opening of":["錯誤形式","文法錯誤的干擾形式（不合此題句構，勿當正確用法記）"],"or":["連接詞","或者"],"or of":["錯誤形式","文法錯誤的干擾形式（不合此題句構，勿當正確用法記）"],"order":["名詞／動詞","訂單；順序；訂購"],"order office supplies":["動詞片語","訂辦公用品"],"ordered yesterday":["動詞片語","昨天訂購"],"ought":["情態助動詞","應該（ought to）"],"over than":["錯誤形式","錯誤搭配（干擾項）"],"participate at":["錯誤搭配","錯誤用法（干擾項）；正確為 participate in（參加）"],"participate for":["錯誤搭配","錯誤用法（干擾項）；正確為 participate in（參加）"],"participate in":["動詞片語","參加"],"participate to":["錯誤搭配","錯誤用法（干擾項）；正確為 participate in（參加）"],"passport photos":["名詞片語","證件照"],"patient":["形容詞／名詞","有耐心的；病人"],"patiently":["副詞","耐心地"],"pdf 與 png":["名詞片語","PDF 與 PNG（檔案格式）"],"phone calls":["名詞片語","電話通話"],"please":["動詞／副詞","使高興；請"],"pleased":["形容詞","高興的"],"pleasing":["形容詞","令人愉快的"],"pleasure":["名詞","愉快；榮幸"],"practical":["形容詞","實用的"],"practically":["副詞","實際上；幾乎"],"practice":["名詞／動詞","練習；實務"],"practitioner":["名詞","從業者"],"precedent":["名詞","先例"],"prepare":["動詞","準備"],"prepare a presentation":["動詞片語","準備簡報"],"prepares":["動詞","準備（第三人稱單數）"],"preparing":["動詞","準備（現在分詞）"],"principal":["形容詞／名詞","主要的；校長；本金"],"principally":["副詞","主要地"],"principle":["名詞","原則"],"principles":["名詞","原則（複數）"],"print the proposal":["動詞片語","列印提案"],"prior":["形容詞","先前的"],"prioritization":["名詞","優先排序"],"prioritize":["動詞","優先處理"],"priority":["名詞","優先事項"],"productive":["形容詞","有生產力的"],"productively":["副詞","有生產力地"],"profession":["名詞","職業；專業"],"professionalism":["名詞","專業素養"],"prompt":["形容詞／動詞","即時的；促使"],"prompting":["名詞／動詞","提示；促使（現在分詞）"],"promptly":["副詞","立即地"],"promptness":["名詞","迅速"],"provisional":["形容詞","暫時的"],"provisionally":["副詞","暫時地"],"provisionallys":["錯誤形式","非標準詞形（干擾項）"],"put a decision":["錯誤搭配","錯誤用法（干擾項）；正確為 make a decision（做決定）"],"put attention to":["錯誤搭配","錯誤用法（干擾項）；正確為 pay attention to（注意）"],"quick":["形容詞","快的"],"quicken":["動詞","加速"],"quickly":["副詞","快速地"],"quickness":["名詞","迅速"],"raised":["動詞","提高；籌集（過去式）"],"read":["動詞","閱讀"],"reading":["名詞／動詞","閱讀"],"reads":["動詞","閱讀（第三人稱單數）"],"recovery":["名詞","復原；恢復"],"reduce":["動詞","減少"],"reduced is":["錯誤形式","文法錯誤的干擾形式（不合此題句構，勿當正確用法記）"],"reducing product prices":["動名詞片語","降低產品價格"],"reduction":["名詞","減少"],"reductive":["形容詞","簡化的"],"reliability":["名詞","可靠性"],"reliable":["形容詞","可靠的"],"reliably":["副詞","可靠地"],"rely":["動詞","依賴（rely on）"],"remark":["名詞／動詞","評論"],"remarkably":["副詞","顯著地"],"remarking":["動詞","評論（現在分詞）"],"repair it themselves":["動詞片語","他們自己修理"],"responsible":["形容詞","負責的"],"responsible at":["錯誤搭配","錯誤用法（干擾項）；正確為 responsible for（負責）"],"responsible for":["形容詞片語","負責"],"responsible of":["錯誤搭配","錯誤用法（干擾項）；正確為 responsible for（負責）"],"responsible with":["錯誤搭配","錯誤用法（干擾項）；正確為 responsible for（負責）"],"responsibly":["副詞","負責地"],"resulted at":["錯誤搭配","錯誤用法（干擾項）；正確為 resulted in／from（導致／源於）"],"resulted from":["動詞片語","源於；由……造成"],"resulted in":["動詞片語","導致"],"resulted to":["錯誤搭配","錯誤用法（干擾項）；正確為 resulted in／from（導致／源於）"],"rose":["動詞／名詞","上升（過去式）；玫瑰"],"runway construction":["名詞片語","跑道施工"],"satisfaction":["名詞","滿意"],"satisfactorily":["副詞","令人滿意地"],"satisfactory":["形容詞","令人滿意的"],"satisfy":["動詞","使滿意；符合"],"scrutinize":["動詞","仔細檢查"],"scrutinizer":["名詞","檢查者"],"scrutinizingly":["副詞","仔細檢查地（較少用）"],"scrutiny":["名詞","仔細檢查"],"second floor cafeteria":["名詞片語","二樓餐廳"],"sell":["動詞","販賣"],"selling of":["錯誤形式","文法錯誤的干擾形式（不合此題句構，勿當正確用法記）"],"sells":["動詞","販賣（第三人稱單數）"],"send":["動詞","寄送"],"sending":["動詞","寄送（現在分詞）"],"sends":["動詞","寄送（第三人稱單數）"],"sent":["動詞","寄送（過去式）"],"several":["數量詞","幾個；數個"],"shall":["情態助動詞","將；要不要（提議）"],"she":["代名詞","她（主格）"],"short":["形容詞","短的"],"shorter":["形容詞","更短的（比較級）"],"shortest of":["錯誤形式","文法錯誤的干擾形式（不合此題句構，勿當正確用法記）"],"shortly":["副詞","不久；簡短地"],"should":["情態助動詞","應該"],"should to":["錯誤形式","should 後接原形不加 to（干擾項）"],"significance":["名詞","重要性；意義"],"significant":["形容詞","重大的"],"significantly":["副詞","顯著地"],"signify":["動詞","表示；意味"],"since":["介系詞／連接詞","自從；因為"],"smart":["形容詞","聰明的"],"smarter":["形容詞","更聰明的（比較級）"],"smartest":["形容詞","最聰明的（最高級）"],"smartly":["副詞","俐落地"],"so":["連接詞／副詞","所以；如此"],"so that of":["錯誤形式","文法錯誤的干擾形式（不合此題句構，勿當正確用法記）"],"social media strategy":["名詞片語","社群媒體策略"],"sold":["動詞","販賣（過去式）"],"some":["數量詞","一些"],"speak":["動詞","說話"],"speaks":["動詞","說話（第三人稱單數）"],"spoke of":["錯誤形式","文法錯誤的干擾形式（不合此題句構，勿當正確用法記）"],"spoken":["動詞","說（過去分詞）"],"start":["動詞","開始"],"started":["動詞","開始（過去式）"],"starting":["動詞","開始（現在分詞）"],"starts":["動詞","開始（第三人稱單數）"],"strategic":["形容詞","策略性的"],"strategically":["副詞","策略性地"],"strategist":["名詞","策略家"],"strength":["名詞","力量；強項"],"strengthen":["動詞","加強"],"strict":["形容詞","嚴格的"],"stricter":["形容詞","更嚴格的（比較級）"],"strictly":["副詞","嚴格地"],"strictness":["名詞","嚴格"],"stringency":["名詞","嚴格；緊縮"],"stringent":["形容詞","嚴格的"],"stringently":["副詞","嚴格地"],"stringentness":["名詞","嚴格（較少用）"],"strong":["形容詞","強壯的"],"strongly":["副詞","強烈地"],"studied":["動詞","學習（過去式）"],"study":["動詞／名詞","學習；研究"],"studying of":["錯誤形式","文法錯誤的干擾形式（不合此題句構，勿當正確用法記）"],"subject for":["錯誤搭配","錯誤用法（干擾項）；正確為 subject to（受……約束）"],"subject of":["錯誤搭配","錯誤用法（干擾項）；正確為 subject to（受……約束）"],"subject to":["形容詞片語","受……約束；取決於"],"subject with":["錯誤搭配","錯誤用法（干擾項）；正確為 subject to（受……約束）"],"submission":["名詞","提交"],"submissive":["形容詞","順從的"],"submissively":["副詞","順從地"],"submit":["動詞","提交"],"submits":["動詞","提交（第三人稱單數）"],"submitted":["動詞","提交（過去式）"],"submitting":["動詞","提交（現在分詞）"],"submitting is":["錯誤形式","文法錯誤的干擾形式（不合此題句構，勿當正確用法記）"],"substance":["名詞","物質；實質"],"substantiate":["動詞","證實"],"succeed":["動詞","成功"],"success":["名詞","成功"],"successful":["形容詞","成功的"],"successfully":["副詞","成功地"],"summarize":["動詞","摘要"],"summarized":["動詞","摘要（過去式）"],"summarizing":["動詞","摘要（現在分詞）"],"sunday":["名詞","週日"],"take":["動詞","拿；花費（時間）"],"take attention to":["錯誤搭配","錯誤用法（干擾項）；正確為 pay attention to（注意）"],"taken significant progress":["錯誤搭配","錯誤用法（干擾項）；正確為 made significant progress（取得重大進展）"],"temporarily":["副詞","暫時地"],"temporariness":["名詞","暫時性"],"temporary":["形容詞","暫時的"],"temporize":["動詞","拖延應付"],"ten":["數詞","十"],"than":["連接詞／介系詞","比（比較級後）"],"that":["代名詞／連接詞","那；引導子句"],"the":["冠詞","這／那（定冠詞）"],"the agenda":["名詞片語","議程"],"the budget figures":["名詞片語","預算數字"],"the budget slides":["名詞片語","預算投影片"],"the client list":["名詞片語","客戶名單"],"the contract":["名詞片語","合約"],"the lobby":["名詞片語","大廳"],"the meeting agenda":["名詞片語","會議議程"],"the meeting starts":["子句","會議開始"],"the proposal":["名詞片語","提案"],"the sales charts":["名詞片語","銷售圖表"],"the travel schedule":["名詞片語","旅行行程表"],"the venue":["名詞片語","場地"],"their":["所有格","他們的"],"theirs":["代名詞","他們的（所有格代名詞）"],"them":["代名詞","他們（受格）"],"they":["代名詞","他們（主格）"],"thoroughly is":["錯誤形式","文法錯誤的干擾形式（不合此題句構，勿當正確用法記）"],"thoroughness":["名詞","徹底；周詳"],"three weeks":["名詞片語","三週"],"through":["介系詞","穿過；透過"],"throughout":["介系詞","遍及；自始至終"],"thursday":["名詞","週四"],"to":["介系詞","到；給（不定詞標記）"],"to baggage claim":["介系詞片語","到行李提領處"],"to complete":["不定詞","去完成"],"to fill of":["錯誤形式","文法錯誤的干擾形式（不合此題句構，勿當正確用法記）"],"to finish":["不定詞","去完成"],"to gate 9":["介系詞片語","到 9 號登機門"],"to launch":["不定詞","去推出／發表"],"to of":["錯誤形式","文法錯誤的干擾形式（不合此題句構，勿當正確用法記）"],"to open":["不定詞","去打開／開幕"],"to read":["不定詞","去閱讀"],"to start":["不定詞","去開始"],"to study":["不定詞","去學習"],"to submit":["不定詞","去提交"],"to work":["不定詞","去工作"],"to work of":["錯誤形式","文法錯誤的干擾形式（不合此題句構，勿當正確用法記）"],"tonight":["副詞／名詞","今晚"],"transparence":["名詞","透明（較少用，常用 transparency）"],"transparency":["名詞","透明度"],"transparent":["形容詞","透明的"],"transparently":["副詞","透明地"],"travel insurance":["名詞片語","旅遊保險"],"tuesday":["名詞","週二"],"twelve":["數詞","十二"],"twenty":["數詞","二十"],"two days":["名詞片語","兩天"],"two for $5":["名詞片語","兩個 5 美元"],"two months":["名詞片語","兩個月"],"unless":["連接詞","除非"],"unless of":["錯誤形式","文法錯誤的干擾形式（不合此題句構，勿當正確用法記）"],"unprecedented":["形容詞","前所未有的"],"unprecedentedness":["名詞","前所未有（較少用）"],"unprecedently":["錯誤形式","非標準副詞形（干擾項）"],"until":["介系詞／連接詞","直到"],"until 10 p.m. daily":["介系詞片語","每天到晚上十點"],"until of":["錯誤形式","文法錯誤的干擾形式（不合此題句構，勿當正確用法記）"],"until to":["錯誤形式","文法錯誤的干擾形式（不合此題句構，勿當正確用法記）"],"update the software":["動詞片語","更新軟體"],"visit":["動詞／名詞","拜訪"],"visiting":["動詞","拜訪（現在分詞）"],"visits":["動詞／名詞","拜訪（第三人稱／複數）"],"was":["動詞","是（過去式，單數）"],"was prepared":["動詞片語","被準備好（過去被動式）"],"was speaking":["動詞片語","當時正在說（過去進行式）"],"well":["副詞／形容詞","好地；健康的"],"were":["動詞","是（過去式，複數）"],"what":["代名詞","什麼"],"when":["副詞／連接詞","何時；當……時"],"where":["副詞","在哪裡"],"whereas":["連接詞","然而；鑑於"],"which":["代名詞","哪一個；那（關係代名詞）"],"which of":["錯誤形式","文法錯誤的干擾形式（不合此題句構，勿當正確用法記）"],"while":["連接詞","當……時；然而"],"while of":["錯誤形式","文法錯誤的干擾形式（不合此題句構，勿當正確用法記）"],"who":["代名詞","誰（主格）"],"whom":["代名詞","誰（受格）"],"whom of":["錯誤形式","文法錯誤的干擾形式（不合此題句構，勿當正確用法記）"],"whose":["代名詞／所有格","誰的"],"whose of":["錯誤形式","文法錯誤的干擾形式（不合此題句構，勿當正確用法記）"],"will arrive":["動詞片語","將抵達"],"will attend":["動詞片語","將出席"],"will catch":["動詞片語","將趕上／抓住"],"will do":["動詞片語","將做"],"will have finished":["動詞片語","將已經完成（未來完成式）"],"will meet":["動詞片語","將見面／開會"],"will order":["動詞片語","將訂購"],"will send":["動詞片語","將寄送"],"will start":["動詞片語","將開始"],"will submit":["動詞片語","將提交"],"will work":["動詞片語","將工作／運作"],"with":["介系詞","和……一起；用"],"with behalf of":["錯誤搭配","錯誤用法（干擾項）；正確為 on behalf of（代表）"],"with of":["錯誤形式","文法錯誤的干擾形式（不合此題句構，勿當正確用法記）"],"within":["介系詞","在……之內"],"word 與 excel":["名詞片語","Word 與 Excel"],"work":["動詞／名詞","工作"],"work from home":["動詞片語","在家工作"],"worked":["動詞","工作（過去式）"],"worked yesterday":["動詞片語","昨天工作"],"working":["動詞／形容詞","工作（現在分詞）；運作中的"],"works":["動詞／名詞","工作（第三人稱）；作品"],"would":["情態助動詞","會；願意（假設／委婉）"],"would catch":["動詞片語","會趕上／抓住（假設）"],"would have caught":["動詞片語","本來會趕上（過去假設）"],"would order":["動詞片語","會訂購（假設）"],"write":["動詞","寫"],"writes":["動詞","寫（第三人稱單數）"],"writing":["名詞／動詞","寫作"],"written":["動詞","寫（過去分詞）"],"yet":["連接詞／副詞","然而；還（否定／疑問）"],"yoga and painting":["名詞片語","瑜珈與繪畫"],"—":["標點","破折號（無文字選項）"]};
 function wordPos(w) {
   const keep = srs; srs = null;
   try { return posLabel(w) || ''; } finally { srs = keep; }
 }
-function savedWordList() { return store.get('savedWords', []); }
-function isSavedWord(word) { return savedWordList().some(x => x.word === word); }
-function answerWordHtml(raw, example) {
+function cleanZh(zh) {
+  return String(zh || '').replace(/^(?:(?:n|v|adj|adv|prep|conj|pron)\.\s*(?:\/\s*)?)+/, '').trim();
+}
+function glossOption(raw) {
   const clean = String(raw || '').trim();
-  if (!clean || clean.split(/\s+/).length > 3) return '';
-  const hit = lookupWord(clean);
-  if (!hit) return '';
-  const saved = isSavedWord(hit.word);
-  return `<div class="answer-word"><span class="answer-word-main"><b>${esc(hit.word)}</b>` +
-    `${wordPos(hit) ? `<span class="pos-inline">${esc(wordPos(hit))}</span>` : ''}` +
-    `<span>${esc(hit.zh)}</span></span>` +
-    `<button type="button" class="speak-btn" title="單字發音" aria-label="聽 ${esc(hit.word)} 發音" data-word="${esc(encodeURIComponent(hit.word))}" onclick="speakWordBtn(event,this)">🔊</button>` +
-    `<button type="button" class="speak-btn save-word-btn${saved ? ' saved' : ''}" data-word="${esc(encodeURIComponent(hit.word))}" data-example="${esc(encodeURIComponent(example || hit.example || ''))}" onclick="toggleSavedWord(event,this)">${saved ? '✓ 已在生字本' : '＋ 加入生字本'}</button></div>`;
+  const lower = clean.toLowerCase();
+  if (!clean) return { word: clean, pos: '', zh: '', kind: 'empty', saveable: false, speakable: false };
+  if (/[一-鿿]/.test(clean) && !/[A-Za-z]{2,}/.test(clean)) {
+    return { word: clean, pos: '中文選項', zh: clean, kind: 'zh', saveable: false, speakable: false };
+  }
+  const sup = OPTION_GLOSS[lower];
+  if (sup) {
+    const isError = /^錯誤/.test(sup[0]);
+    return { word: lower, pos: sup[0], zh: sup[1], kind: isError ? 'error' : 'word',
+      saveable: !isError && clean.split(/\s+/).length <= 4,
+      speakable: !/非標準/.test(sup[1]) };
+  }
+  const phrase = allPhrases().find(p => p.phrase.toLowerCase() === lower);
+  if (phrase) {
+    return { word: phrase.phrase, pos: PHRASE_POS_EX[phrase.phrase] || PHRASE_POS[phrase.category] || '片語',
+      zh: cleanZh(phrase.zh), kind: 'phrase', saveable: true, speakable: true,
+      example: phrase.example || '', theme: phrase.category || '', level: phrase.level || 0 };
+  }
+  const exact = wordDict[lower];
+  if (exact) {
+    return { word: exact.word, pos: wordPos(exact) || '單字', zh: cleanZh(exact.zh), kind: 'word',
+      saveable: true, speakable: true, example: exact.example || '', theme: exact.theme || '', level: exact.level || 0 };
+  }
+  if (clean.split(/\s+/).length <= 3 && !/[.]$/.test(clean)) {
+    const hit = lookupWord(clean);
+    if (hit) {
+      return { word: hit.word, pos: wordPos(hit) || '單字',
+        zh: (lower === hit.word.toLowerCase() ? '' : `（${clean} 為 ${hit.word} 的變化形）`) + cleanZh(hit.zh),
+        kind: 'word', saveable: true, speakable: true,
+        example: hit.example || '', theme: hit.theme || '', level: hit.level || 0 };
+    }
+  }
+  if (clean.split(/\s+/).length >= 4 || /[.]$/.test(clean)) {
+    const sz = sentenceZhOf(clean);
+    if (sz) return { word: clean, pos: '整句', zh: sz, kind: 'sentence', saveable: false, speakable: true };
+    const kw = coreHits(clean).slice(0, 4)
+      .map(w => `${w.word}（${cleanZh(w.zh)}）`).join('、');
+    return { word: clean, pos: '整句選項，關鍵詞', zh: kw || '（整句選項）',
+      kind: 'sentence', saveable: false, speakable: true };
+  }
+  return { word: lower, pos: clean.split(/\s+/).length > 1 ? '片語' : '單字', zh: '（詞庫未收錄）',
+    kind: 'unknown', saveable: false, speakable: true };
+}
+function sanitizeSavedWords(v) {
+  if (!Array.isArray(v)) return [];
+  const seen = new Set(), out = [];
+  for (const item of v) {
+    if (!item || typeof item !== 'object' || typeof item.word !== 'string') continue;
+    const word = item.word.trim();
+    if (!word) continue;
+    const key = word.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const g = glossOption(word);
+    const zh = (typeof item.zh === 'string' && item.zh.trim() && !/詞庫未收錄/.test(item.zh))
+      ? item.zh.trim() : (g.zh || item.zh || '');
+    out.push({
+      word,
+      pos: (typeof item.pos === 'string' && item.pos.trim()) ? item.pos.trim() : (g.pos || ''),
+      zh,
+      example: typeof item.example === 'string' ? item.example : (g.example || ''),
+      level: typeof item.level === 'number' ? item.level : (g.level || 0),
+      theme: typeof item.theme === 'string' ? item.theme : (g.theme || '')
+    });
+  }
+  return out;
+}
+function savedWordList() { return sanitizeSavedWords(store.get('savedWords', [])); }
+function writeSavedWords(list) { return store.set('savedWords', sanitizeSavedWords(list)); }
+function isSavedWord(word) {
+  const key = String(word || '').trim().toLowerCase();
+  return savedWordList().some(x => x.word.toLowerCase() === key);
+}
+function srsStateFor(s, word) {
+  if (!s || typeof s !== 'object') return null;
+  return s[word] || s[String(word || '').toLowerCase()] || null;
+}
+function saveWordBtnHtml(g, example) {
+  if (!g.saveable) return '';
+  const saved = isSavedWord(g.word);
+  return `<button type="button" class="speak-btn save-word-btn${saved ? ' saved' : ''}" data-word="${esc(encodeURIComponent(g.word))}" data-example="${esc(encodeURIComponent(example || g.example || ''))}" onclick="toggleSavedWord(event,this)">${saved ? '✓ 已在生字本' : '＋ 加入生字本'}</button>`;
+}
+function speakBtnHtml(text, label) {
+  return `<button type="button" class="speak-btn" title="${esc(label || '發音')}" aria-label="聽 ${esc(text)} 發音" data-word="${esc(encodeURIComponent(text))}" onclick="speakWordBtn(event,this)">🔊</button>`;
+}
+function answerWordHtml(raw, example) {
+  const g = glossOption(raw);
+  if (!g.saveable && !g.speakable) return '';
+  if (g.kind === 'sentence' || g.kind === 'zh' || g.kind === 'empty') return '';
+  return `<div class="answer-word"><span class="answer-word-main"><b>${esc(String(raw || '').trim())}</b>` +
+    `${g.pos ? `<span class="pos-inline">${esc(g.pos)}</span>` : ''}` +
+    `<span>${esc(g.zh)}</span></span>` +
+    `${g.speakable ? speakBtnHtml(String(raw || '').trim(), '單字發音') : ''}` +
+    `${saveWordBtnHtml(g, example)}</div>`;
+}
+function optionGlossRowHtml(opt, j, answerIdx, example) {
+  const g = glossOption(opt);
+  const isAns = j === answerIdx;
+  return `<span class="opt-gloss-row"><span class="letter">${'ABCD'[j] || (j + 1)}</span>` +
+    `<b>${esc(opt)}</b>${isAns ? '<span class="correct">✓ 正確</span>' : ''}` +
+    `${g.speakable ? speakBtnHtml(opt, '選項發音') : ''}` +
+    `${g.pos ? `<span class="pos-inline">${esc(g.pos)}</span>` : ''}` +
+    `<span class="gloss-zh">${esc(g.zh)}</span>` +
+    `${saveWordBtnHtml(g, isAns ? example : '')}</span>`;
+}
+function optionsGlossHtml(options, answerIdx, example) {
+  if (!Array.isArray(options) || !options.length) return '';
+  return `<div class="option-gloss"><h4>選項單字（發音／詞性／繁中）</h4><ul class="opt-notes">` +
+    options.map((o, j) => `<li class="${j === answerIdx ? 'ok' : 'bad'}">${optionGlossRowHtml(o, j, answerIdx, example)}</li>`).join('') +
+    `</ul></div>`;
 }
 function speakWordBtn(event, el) {
   if (event) event.stopPropagation();
   try { speak(decodeURIComponent(el.dataset.word || '')); } catch (e) { speak(el.dataset.word || ''); }
 }
+function refreshSaveButtons(word) {
+  const saved = isSavedWord(word);
+  document.querySelectorAll('.save-word-btn').forEach(b => {
+    let w = '';
+    try { w = decodeURIComponent(b.dataset.word || ''); } catch (e) {}
+    if (w.toLowerCase() !== String(word).toLowerCase()) return;
+    b.textContent = saved ? '✓ 已在生字本' : '＋ 加入生字本';
+    b.classList.toggle('saved', saved);
+  });
+}
 function toggleSavedWord(event, el) {
   if (event) event.stopPropagation();
   let word = '', example = '';
   try { word = decodeURIComponent(el.dataset.word || ''); example = decodeURIComponent(el.dataset.example || ''); } catch (e) {}
-  const hit = lookupWord(word); if (!hit) return;
+  const g = glossOption(word);
+  if (!g.saveable) return;
+  const canonical = g.word;
   let saved = savedWordList();
-  if (saved.some(x => x.word === hit.word)) {
-    saved = saved.filter(x => x.word !== hit.word);
-    el.textContent = '＋ 加入生字本'; el.classList.remove('saved');
+  const exists = saved.some(x => x.word.toLowerCase() === canonical.toLowerCase());
+  if (exists) {
+    saved = saved.filter(x => x.word.toLowerCase() !== canonical.toLowerCase());
   } else {
-    saved.push({ word: hit.word, pos: wordPos(hit), zh: hit.zh, example: example || hit.example || '', level: hit.level || 0, theme: hit.theme || '' });
-    const s = store.get('srs', {});
-    if (!s[hit.word]) { s[hit.word] = { interval: 1, due: Date.now(), seen: 0 }; store.set('srs', s); }
-    el.textContent = '✓ 已在生字本'; el.classList.add('saved');
+    saved.push({ word: canonical, pos: g.pos, zh: g.zh, example: example || g.example || '',
+      level: g.level || 0, theme: g.theme || '' });
+  }
+  if (!writeSavedWords(saved)) { alert(SAVE_FAIL_MSG); refreshSaveButtons(canonical); return; }
+  if (!exists) {
+    try {
+      const s = store.get('srs', {});
+      if (s && typeof s === 'object' && !srsStateFor(s, canonical)) {
+        s[canonical] = { interval: 1, due: Date.now(), seen: 0 };
+        store.set('srs', s);
+      }
+    } catch (e) { /* SRS 初始化失敗不影響生字本本身 */ }
     if (typeof logActivity === 'function') logActivity('wordbook', 1);
   }
-  store.set('savedWords', saved);
+  refreshSaveButtons(canonical);
 }
 function wordbookAnkiCsv() {
   const rows = [['Front', 'Back', 'Tags']];
   savedWordList().forEach(w => rows.push([w.word,
-    [wordPos(w), w.zh, w.example || ''].filter(Boolean).join('\n'),
+    [w.pos || wordPos(w), w.zh, w.example || ''].filter(Boolean).join('\n'),
     'office-english wordbook ' + String(w.theme || '').replace(/\s+/g, '_')]));
-  return '\uFEFF' + rows.map(r => r.map(csvCell).join(',')).join('\r\n');
+  return '﻿' + rows.map(r => r.map(csvCell).join(',')).join('\r\n');
 }
 function exportWordbookAnki() {
   if (!savedWordList().length) { alert('生字本還是空的，先在解答後加入單字。'); return; }
@@ -2249,33 +2387,52 @@ function exportWordbookAnki() {
 function renderWordbook() {
   const saved = savedWordList();
   const s = store.get('srs', {});
-  const due = saved.filter(w => !s[w.word] || s[w.word].due <= Date.now()).length;
+  const due = saved.filter(w => { const st = srsStateFor(s, w.word); return !st || st.due <= Date.now(); }).length;
   main.innerHTML = `<div class="card"><h2>生字本（${saved.length} 詞）</h2>
     <p class="muted">你自己加入的詞組，間隔複習（SRS）反覆練；到期 ${due} 詞。</p>
+    <p class="muted small">生字保存在這台裝置這個網址的瀏覽器（localStorage）；換裝置、換網址或清瀏覽器資料不會自動同步，重要詞組請定期匯出備份。</p>
     <div class="btn-row">
       ${saved.length ? '<button class="btn-primary" onclick="startWordbookSrs()">開始複習生字本</button>' : ''}
       <button onclick="exportWordbookAnki()">🃏 匯出 Anki CSV（生字本）</button>
+      <button onclick="exportProgress()">⬇ 匯出進度 JSON（含生字本）</button>
+      <label class="btn-like">⬆ 匯入進度 JSON<input type="file" accept=".json,application/json" hidden onchange="importProgressFile(this)"></label>
     </div><div id="srsArea"></div></div>
     ${saved.length ? `<div class="card"><table><tr><th>單字</th><th>詞性 / 釋義</th><th>例句</th><th></th></tr>
       ${saved.map((w, i) => `<tr><td><b>${esc(w.word)}</b></td>
-        <td>${wordPos(w) ? esc(wordPos(w)) + '<br>' : ''}${esc(w.zh)}</td>
+        <td>${(w.pos || wordPos(w)) ? esc(w.pos || wordPos(w)) + '<br>' : ''}${esc(w.zh)}</td>
         <td>${w.example ? sentenceAnswerHtml(w.example, '朗讀例句') : ''}</td>
         <td><button class="speak-btn" title="單字發音" onclick="speak(savedWordList()[${i}].word)">🔊</button>
         <button class="speak-btn" onclick="removeWordbook(${i})">移除</button></td></tr>`).join('')}
       </table></div>`
-    : '<div class="card"><p class="muted">尚無生字。快速衝刺或模擬試題解答後，點「＋ 加入生字本」就會收進來。</p></div>'}`;
+    : '<div class="card"><p class="muted">尚無生字。快速衝刺或模擬試題解答後，點任一選項旁的「＋ 加入生字本」就會收進來。</p></div>'}`;
 }
 function removeWordbook(i) {
-  const saved = savedWordList(); saved.splice(i, 1); store.set('savedWords', saved); renderWordbook();
+  const saved = savedWordList(); saved.splice(i, 1);
+  if (!writeSavedWords(saved)) { alert(SAVE_FAIL_MSG); return; }
+  renderWordbook();
 }
 function startWordbookSrs() {
   const s = store.get('srs', {});
   let pool = savedWordList().map(w => ({ ...w, theme: '生字本', vi: -1 }));
-  pool.sort((a, b) => ((s[a.word]?.due || 0) - (s[b.word]?.due || 0)));
-  pool = pool.filter(w => !s[w.word]?.skipped);
+  pool.sort((a, b) => (((srsStateFor(s, a.word) || {}).due || 0) - ((srsStateFor(s, b.word) || {}).due || 0)));
+  pool = pool.filter(w => !(srsStateFor(s, w.word) || {}).skipped);
   if (!pool.length) { alert('生字本沒有可複習的單字。'); return; }
   srs = { queue: pool.slice(0, 20), idx: 0, flipped: false, stats: { again: 0, hard: 0, good: 0, easy: 0, skip: 0 }, kind: 'vocab', wordbook: true };
   renderFlash();
   document.getElementById('srsArea').scrollIntoView({ behavior: 'smooth' });
 }
 views.wordbook = renderWordbook;
+
+/* hash 路由初始化：所有 views 註冊完畢後才啟動，#wordbook 可直達/書籤/上一頁 */
+window.addEventListener('hashchange', () => {
+  const view = location.hash.replace(/^#/, '');
+  if (views[view] && view !== currentView) go(view);
+});
+(function initRoute() {
+  const view = location.hash.replace(/^#/, '');
+  if (views[view]) go(view);
+  else {
+    try { history.replaceState(null, '', '#home'); } catch (e) {}
+    go('home');
+  }
+})();
