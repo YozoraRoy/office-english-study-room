@@ -266,6 +266,7 @@ button:active{transform:translateY(0)}
 .dict-input:focus{outline:3px solid var(--primary-soft);border-color:var(--primary)}
 .dict-diff{font-size:var(--font-lg);line-height:1.9}
 .dict-bad{color:var(--bad);font-weight:800;text-decoration:underline wavy}
+.dict-sub{white-space:nowrap}.dict-sub s{text-decoration:line-through wavy}.dict-fix{color:var(--ok,#15803d);font-weight:800}
 .activity-chart{display:flex;align-items:flex-end;gap:6px;height:140px;margin-top:var(--space-4)}
 .activity-col{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;min-width:0}
 .activity-bar{width:100%;max-width:34px;border-radius:6px 6px 0 0;background:var(--gradient-brand);min-height:3px}
