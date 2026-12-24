@@ -1172,12 +1172,37 @@ function gradeSrs(g) {
   srs.idx++; srs.flipped = false;
   renderFlash();
 }
-function renderWordList(vi) {
+/* 清單頁難度篩選與總覽的 levelFilter 分開：進清單預設全部，
+   避免總覽選了金色等難度後，清單只剩幾字又看不出原因（2026-12-24 bug） */
+let wordListLevel = 0, phraseListLevel = 0;
+function listLevelFilterHtml(pool, current, fn, idx) {
+  const counts = levelCounts(pool);
+  const btn = (n, label) => `<button class="level-btn${current===n?' active':''}" onclick="${fn}(${idx},${n})">${label} ${counts[n]}</button>`;
+  return `<div class="level-filter"><span class="muted">難度</span>${btn(0,'全部')}${LEVELS.map(m=>`<button class="level-btn${current===m.n?' active':''}" onclick="${fn}(${idx},${m.n})"><span class="level-dot" style="background:${m.color}"></span>${m.name} ${counts[m.n]}</button>`).join('')}</div>`;
+}
+function setWordListLevel(vi, n) {
+  wordListLevel = n;
+  const kw = (document.getElementById('wordSearch') || {}).value || '';
+  renderWordList(vi, true);
+  const el = document.getElementById('wordSearch');
+  if (el && kw) { el.value = kw; filterWords(vi); }
+}
+function setPhraseListLevel(ci, n) {
+  phraseListLevel = n;
+  const kw = (document.getElementById('phraseSearch') || {}).value || '';
+  renderPhraseList(ci, true);
+  const el = document.getElementById('phraseSearch');
+  if (el && kw) { el.value = kw; filterPhrases(ci); }
+}
+function renderWordList(vi, keepLevel) {
+  if (!keepLevel) wordListLevel = 0;
   const v = D.vocab[vi];
   main.innerHTML = `<div class="card">${themeArt(vi,'theme-art-banner')}<h2>${esc(v.theme)}</h2>
     ${levelBreakdownHtml(v.words)}
+    ${listLevelFilterHtml(v.words, wordListLevel, 'setWordListLevel', vi)}
     ${voiceControlsHtml({ auto: true })}
     <input type="search" id="wordSearch" placeholder="搜尋英文或中文…" oninput="filterWords(${vi})">
+    <p class="muted" id="wordCount" style="margin:8px 0 0"></p>
     <div id="wordTable" style="margin-top:12px"></div>
     <div class="btn-row"><button onclick="go('vocab')">← 回單字卡</button>
     <button class="btn-primary" onclick="go('vocab');setTimeout(()=>startSrs(${vi}),50)">練這個主題</button></div></div>`;
@@ -1189,14 +1214,20 @@ function wordExample(vi, word) {
 }
 function filterWords(vi) {
   const kw = (document.getElementById('wordSearch').value || '').toLowerCase();
-  const words = byLevel(D.vocab[vi].words).filter(w =>
-    !kw || w.word.toLowerCase().includes(kw) || w.zh.includes(kw));
+  const total = D.vocab[vi].words.length;
+  const words = D.vocab[vi].words.filter(w =>
+    (!wordListLevel || w.level === wordListLevel) &&
+    (!kw || w.word.toLowerCase().includes(kw) || w.zh.includes(kw)));
+  const countEl = document.getElementById('wordCount');
+  if (countEl) countEl.textContent = `顯示 ${words.length} / ${total} 字` +
+    (wordListLevel ? `（${LEVELS[wordListLevel-1].name}色篩選中，點「全部」看完整清單）` : '') +
+    (kw ? `（搜尋：${kw}）` : '');
   document.getElementById('wordTable').innerHTML = words.length
     ? `<table><tr><th>單字</th><th>釋義</th><th>例句</th><th></th></tr>${words.map(w =>
       `<tr><td><span class="word-art-thumb" aria-hidden="true">${wordArt(w,vi)}</span><b>${esc(w.word)}</b>${levelBadge(w.level)}</td><td>${esc(w.zh)}</td><td>${esc(w.example)}</td>
        <td><button class="speak-btn" title="單字發音" onclick="speak('${esc(w.word).replace(/'/g, "\\'")}')">🔊 單字</button>
        <button class="speak-btn" title="例句發音" onclick="speak(wordExample(${vi},'${esc(w.word).replace(/'/g, "\\'")}'))">🔊 例句</button></td></tr>`).join('')}</table>`
-    : '<p class="muted">查無符合的單字。</p>';
+    : '<p class="muted">查無符合的單字，可清除搜尋或點「全部」難度。</p>';
 }
 
 
@@ -1237,11 +1268,14 @@ function startPhraseSrs(catIdx) {
   renderFlash();
   document.getElementById('srsArea').scrollIntoView({ behavior: 'smooth' });
 }
-function renderPhraseList(ci) {
+function renderPhraseList(ci, keepLevel) {
+  if (!keepLevel) phraseListLevel = 0;
   const c = D.phrases[ci];
   main.innerHTML = `<div class="card"><h2>${esc(c.category)}（${c.items.length} 個）</h2>
+    ${listLevelFilterHtml(c.items, phraseListLevel, 'setPhraseListLevel', ci)}
     ${voiceControlsHtml({ auto: true })}
     <input type="search" id="phraseSearch" placeholder="搜尋英文或中文…" oninput="filterPhrases(${ci})">
+    <p class="muted" id="phraseCount" style="margin:8px 0 0"></p>
     <div id="phraseTable" style="margin-top:12px"></div>
     <div class="btn-row"><button onclick="go('phrases')">← 回固定片語</button>
     <button class="btn-primary" onclick="go('phrases');setTimeout(()=>startPhraseSrs(${ci}),50)">練這一類</button></div></div>`;
@@ -1253,14 +1287,20 @@ function phraseExample(ci, phrase) {
 }
 function filterPhrases(ci) {
   const kw = (document.getElementById('phraseSearch').value || '').toLowerCase();
-  const items = byLevel(D.phrases[ci].items).filter(i =>
-    !kw || i.phrase.toLowerCase().includes(kw) || i.zh.includes(kw));
+  const total = D.phrases[ci].items.length;
+  const items = D.phrases[ci].items.filter(i =>
+    (!phraseListLevel || i.level === phraseListLevel) &&
+    (!kw || i.phrase.toLowerCase().includes(kw) || i.zh.includes(kw)));
+  const countEl = document.getElementById('phraseCount');
+  if (countEl) countEl.textContent = `顯示 ${items.length} / ${total} 個` +
+    (phraseListLevel ? `（${LEVELS[phraseListLevel-1].name}色篩選中，點「全部」看完整清單）` : '') +
+    (kw ? `（搜尋：${kw}）` : '');
   document.getElementById('phraseTable').innerHTML = items.length
     ? `<table><tr><th>片語</th><th>釋義</th><th>例句</th><th></th></tr>${items.map(i =>
       `<tr><td><b>${esc(i.phrase)}</b>${levelBadge(i.level)}</td><td>${esc(i.zh)}</td><td>${esc(i.example)}</td>
        <td><button class="speak-btn" title="片語發音" onclick="speak('${esc(i.phrase).replace(/'/g, "\\'")}')">🔊 片語</button>
        <button class="speak-btn" title="例句發音" onclick="speak(phraseExample(${ci},'${esc(i.phrase).replace(/'/g, "\\'")}'))">🔊 例句</button></td></tr>`).join('')}</table>`
-    : '<p class="muted">查無符合的片語。</p>';
+    : '<p class="muted">查無符合的片語，可清除搜尋或點「全部」難度。</p>';
 }
 
 /* ---------- 文法 ---------- */
@@ -2465,7 +2505,7 @@ views.shadowing = renderShadowing;
 
 window.__studyTest = { normalizeDictation, dictationDiff, dictDiffHtml, computeStreak, csvCell, ankiCsv, localDateKey, parseCustomSentences, sanitizeCustomSentences, speechScore };
 /* ===== 階段 #23：生字本獨立頁 / 持久化修復 / 全選項發音翻譯 ===== */
-const APP_VERSION = 'v2026.12.24-32';
+const APP_VERSION = 'v2026.12.24-33';
 const SAVE_FAIL_MSG = '無法儲存到生字本：瀏覽器未開放本機儲存或空間已滿（例如無痕模式），請關閉無痕模式或清理空間後再試。';
 /* 補充詞彙表：只收本站題庫實際出現、詞庫/片語庫未命中的選項詞形。
    錯誤形式/錯誤搭配干擾項明確標示，不當正確單字教、不給加入生字本。 */
