@@ -476,7 +476,8 @@ html[data-theme="dark"]{--word-speak-bg:#172f52;--word-speak:#93c5fd;--word-spea
 .home-hero-left h1{font-size:2.2rem;line-height:1.15;margin:.2em 0}
 .home-eyebrow{color:var(--primary);font-weight:700;margin:0}
 .home-lead{font-size:1.35rem;font-weight:800;color:var(--easy);margin:.3em 0}
-.home-steps{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:auto;padding-top:16px}
+.home-expect{background:var(--surface2);border-radius:14px;padding:14px 16px;margin-top:16px}.home-expect p{color:var(--muted);margin:6px 0 10px;line-height:1.6}.home-chips{display:flex;flex-wrap:wrap;gap:8px}.home-chips button{border:1px solid var(--border);background:var(--surface);border-radius:999px;padding:6px 14px;cursor:pointer;font-weight:700}
+.home-steps{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}
 .home-steps div{background:var(--surface2);border-radius:14px;padding:12px}
 .home-steps b,.home-steps span{display:block}.home-steps span{color:var(--muted);font-size:.9rem;margin-top:4px}
 .home-hero-right .card{margin-bottom:12px;padding:16px 18px}

@@ -471,6 +471,10 @@ function renderHome() {
       <p class="muted">選好分數階段與每日分鐘，首頁直接給今日任務、攻略步驟與提醒；做完打勾，週末檢核是否升階。</p>
       <div class="btn-row"><button class="btn-primary" onclick="go('plan')">📅 建立我的計畫</button>
       <button onclick="go('guides')">🧭 練習攻略</button></div>
+      <div class="home-expect"><b>照計畫練，預期這樣進步</b>
+        <p>A／B 階段每日 30–60 分鐘、8–12 週，約 +50–100 分量級；C 階段以限時穩定、減少失誤為主。不保證分數，升階看模擬正確率，不看日曆。</p>
+        <div class="home-chips"><button onclick="go('dictation')">🎧 聽寫</button><button onclick="go('shadowing')">🗣️ 跟讀</button><button onclick="go('vocab')">單字卡</button><button onclick="openWordbook()">生字本</button></div>
+      </div>
       <div class="home-steps">
         <div><b>1 選階段</b><span>自評或快篩分流</span></div>
         <div><b>2 做今日任務</b><span>依配比安排</span></div>
@@ -2683,7 +2687,7 @@ views.shadowing = renderShadowing;
 
 window.__studyTest = { normalizeDictation, dictationDiff, dictDiffHtml, computeStreak, csvCell, ankiCsv, localDateKey, parseCustomSentences, sanitizeCustomSentences, speechScore };
 /* ===== 階段 #23：生字本獨立頁 / 持久化修復 / 全選項發音翻譯 ===== */
-const APP_VERSION = 'v2026.12.24-40';
+const APP_VERSION = 'v2026.12.24-41';
 const SAVE_FAIL_MSG = '無法儲存到生字本：瀏覽器未開放本機儲存或空間已滿（例如無痕模式），請關閉無痕模式或清理空間後再試。';
 /* 補充詞彙表：只收本站題庫實際出現、詞庫/片語庫未命中的選項詞形。
    錯誤形式/錯誤搭配干擾項明確標示，不當正確單字教、不給加入生字本。 */
