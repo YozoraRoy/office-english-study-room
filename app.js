@@ -2106,7 +2106,7 @@ function downloadFile(name, content, type) {
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
-const PROGRESS_KEYS = ['accent','answerMode','autoSpeak','ftWrong','gameExcluded','gameSpeakFeedback','grammarProgress','levelFilter','phraseSrs','rootsSeen','savedWords','scores','shuffleOptions','srs','theme','voiceRate','wrong','activityLog','customSentences'];
+const PROGRESS_KEYS = ['accent','answerMode','autoSpeak','ftWrong','gameExcluded','gameSpeakFeedback','grammarProgress','levelFilter','phraseSrs','rootsSeen','savedWords','scores','shuffleOptions','srs','theme','voiceRate','wrong','activityLog','customSentences','studyPlan','studyReminder'];
 function exportProgress() {
   const data = {};
   PROGRESS_KEYS.forEach(k => {
@@ -2134,7 +2134,9 @@ function importProgressFile(input) {
       const val = k === 'customSentences' && typeof sanitizeCustomSentences === 'function'
         ? sanitizeCustomSentences(v)
         : k === 'savedWords' && typeof sanitizeSavedWords === 'function'
-          ? sanitizeSavedWords(v) : v;
+          ? sanitizeSavedWords(v)
+          : k === 'studyPlan' && typeof sanitizeStudyPlan === 'function' ? sanitizeStudyPlan(v)
+          : k === 'studyReminder' && typeof sanitizeStudyReminder === 'function' ? sanitizeStudyReminder(v) : v;
       localStorage.setItem(k, typeof val === 'string' ? val : JSON.stringify(val));
     });
     alert('匯入完成，頁面將重新整理。');
@@ -2505,7 +2507,7 @@ views.shadowing = renderShadowing;
 
 window.__studyTest = { normalizeDictation, dictationDiff, dictDiffHtml, computeStreak, csvCell, ankiCsv, localDateKey, parseCustomSentences, sanitizeCustomSentences, speechScore };
 /* ===== 階段 #23：生字本獨立頁 / 持久化修復 / 全選項發音翻譯 ===== */
-const APP_VERSION = 'v2026.12.24-33';
+const APP_VERSION = 'v2026.12.24-34';
 const SAVE_FAIL_MSG = '無法儲存到生字本：瀏覽器未開放本機儲存或空間已滿（例如無痕模式），請關閉無痕模式或清理空間後再試。';
 /* 補充詞彙表：只收本站題庫實際出現、詞庫/片語庫未命中的選項詞形。
    錯誤形式/錯誤搭配干擾項明確標示，不當正確單字教、不給加入生字本。 */
@@ -2733,14 +2735,351 @@ function startWordbookSrs() {
 }
 views.wordbook = renderWordbook;
 
+
+/* ===== #26 分階段學習計畫（300–500／500–700／700–900）＋攻略＋提醒 =====
+   誠實原則：不承諾分數，只寫預期進步區間；升階看出口檢核，不看日曆。 */
+const PLAN_STAGES = {
+  A: { id:'A', band:'300–500', name:'打底', goal:'高頻職場字彙認讀、基本句型、聽懂短句關鍵字',
+    mix:[['單字 SRS',40,'vocab'],['文法基礎單元',25,'grammar'],['聽寫短句',20,'dictation'],['固定片語',15,'phrases']],
+    guides:['p5-1','p5-2','p5-3','p7-1','p7-2'],
+    expected:'每日 60 分鐘 × 12 週約 84 小時，合理期待約 +50–100 分量級的進步（因人而異，可能更少），不保證跳到 500。',
+    exit:'單字掌握率 ≥60%、待複習下降、文法前 8 單元小測 ≥75%、模擬正確率連續 2 次 ≥70%' },
+  B: { id:'B', band:'500–700', name:'提速與正確率', goal:'同義詞辨析、文法易混點、聽力抓細節、閱讀速度',
+    mix:[['單字＋同反義詞',30,'vocab'],['文法進階＋錯題',25,'wrong'],['聽寫＋跟讀',25,'dictation'],['模擬測驗',20,'test']],
+    guides:['p5-4','p5-5','p5-6','p7-3','p7-4'],
+    expected:'每日 60 分鐘 × 12 週約 84 小時，合理期待約 +50–100 分量級與 Part 5/7 速度提升，不保證跳到 700。',
+    exit:'完整模擬連續 2 次 ≥75% 且 ≤60 分鐘、文法 16 單元小測 ≥85%、錯題重練且總數不累積' },
+  C: { id:'C', band:'700–900', name:'精準與穩定', goal:'難字與搭配、長句解析、聽力推論、限時穩定輸出',
+    mix:[['模擬＋錯題精修',40,'test'],['難字 SRS＋用法解析',25,'vocab'],['跟讀與匯入句子',20,'shadowing'],['文法盲點',15,'grammar']],
+    guides:['p5-7','p7-5','p7-6','p7-7'],
+    expected:'高分段進步更慢；12 週主要成果是限時穩定度、弱項收斂與減少失誤，不保證達到 900。',
+    exit:'近 3 次模擬平均 ≥85%、分差 ≤10 個百分點、最弱 Part ≥75%、連續 2 週學習日達成 ≥80%' }
+};
+const PLAN_DAY_LABELS = ['日','一','二','三','四','五','六'];
+function sanitizeStudyPlan(v) {
+  if (!v || typeof v !== 'object' || !PLAN_STAGES[v.stage]) return null;
+  const days = Array.isArray(v.days) ? [...new Set(v.days.filter(d => Number.isInteger(d) && d >= 0 && d <= 6))] : [1,2,3,4,5];
+  const obj = o => (o && typeof o === 'object' && !Array.isArray(o)) ? o : {};
+  return { stage:v.stage, minutes:v.minutes === 60 ? 60 : 30, days:days.length ? days : [1,2,3,4,5],
+    targetDate:typeof v.targetDate === 'string' ? v.targetDate.slice(0,10) : '',
+    startDate:typeof v.startDate === 'string' ? v.startDate.slice(0,10) : localDateKey(),
+    agreedAt:typeof v.agreedAt === 'string' ? v.agreedAt.slice(0,32) : '',
+    guideDone:obj(v.guideDone), taskDone:obj(v.taskDone),
+    screening:(v.screening && typeof v.screening === 'object') ? { score:Number(v.screening.score)||0, total:Number(v.screening.total)||12, at:String(v.screening.at||'').slice(0,32) } : null };
+}
+function sanitizeStudyReminder(v) {
+  if (!v || typeof v !== 'object') return { enabled:false, time:'20:00', browser:false, lastNotified:'', pausedUntil:'' };
+  return { enabled:!!v.enabled, time:/^\d{2}:\d{2}$/.test(v.time||'') ? v.time : '20:00',
+    browser:!!v.browser, lastNotified:String(v.lastNotified||'').slice(0,10),
+    pausedUntil:String(v.pausedUntil||'').slice(0,10) };
+}
+function studyPlan() { return sanitizeStudyPlan(store.get('studyPlan', null)); }
+function studyReminder() { return sanitizeStudyReminder(store.get('studyReminder', null)); }
+function saveStudyPlan(p) { store.set('studyPlan', sanitizeStudyPlan(p)); }
+function saveStudyReminder(r) { store.set('studyReminder', sanitizeStudyReminder(r)); }
+function planWeekIndex(plan) {
+  const start = new Date((plan.startDate || localDateKey()) + 'T00:00:00');
+  const diff = Math.floor((new Date(localDateKey() + 'T00:00:00') - start) / 86400000);
+  return Math.max(0, Math.floor(diff / 7));
+}
+function planGuideStep(plan) {
+  const ids = PLAN_STAGES[plan.stage].guides;
+  const id = ids[Math.min(planWeekIndex(plan), ids.length - 1)];
+  for (const g of (D.guides || [])) { const st = g.steps.find(s => s.id === id); if (st) return { part:g.part, ...st }; }
+  return null;
+}
+function planTodayTasks(plan, dateKey) {
+  const d = dateKey ? new Date(dateKey + 'T00:00:00') : new Date();
+  const dow = d.getDay(), stage = PLAN_STAGES[plan.stage];
+  if (!plan.days.includes(dow)) return [];
+  const weekend = dow === 0 || dow === 6;
+  const guideMin = plan.minutes >= 60 ? 15 : 10;
+  const baseMin = Math.max(15, plan.minutes - guideMin); /* 攻略時間從配比撥出，不另加總時數 */
+  const tasks = stage.mix.map(([label, pct, view], i) => ({
+    id:'mix' + i, label:(weekend && i === stage.mix.length - 1 ? '週末複習：' : '') + label,
+    minutes:Math.max(3, Math.round(baseMin * pct / 100)), view }));
+  const step = planGuideStep(plan);
+  if (step) tasks.push({ id:'guide-' + step.id, label:'攻略 Part ' + step.part + '「' + step.name + '」＋對應練習（讀完不算，要做練習）',
+    minutes:plan.minutes >= 60 ? 15 : 10, view:'guides', guideId:step.id });
+  return tasks;
+}
+function planTaskDoneMap(plan, dateKey) { return (plan.taskDone && plan.taskDone[dateKey]) || {}; }
+function planTodayHtml(plan) {
+  const today = localDateKey(), tasks = planTodayTasks(plan, today), done = planTaskDoneMap(plan, today);
+  const stage = PLAN_STAGES[plan.stage];
+  if (!tasks.length) return `<p class="muted">今天不是你選的學習日（${plan.days.map(d=>'週'+PLAN_DAY_LABELS[d]).join('、')}）。休息或自由複習都可以，不用補打卡。</p>`;
+  const doneN = tasks.filter(t => done[t.id]).length;
+  return `<p class="muted">階段 ${plan.stage}（${stage.band} ${stage.name}）· 每日 ${plan.minutes} 分鐘 · 第 ${planWeekIndex(plan)+1} 週 · 今日完成 ${doneN}/${tasks.length}</p>
+    <div class="progress-track"><div class="progress-fill" style="width:${tasks.length?Math.round(doneN/tasks.length*100):0}%"></div></div>
+    <ul class="plan-tasks">${tasks.map(t => `<li>
+      <label><input type="checkbox" ${done[t.id]?'checked':''} onchange="togglePlanTask('${t.id}',this.checked)"> ${esc(t.label)} <span class="muted small">約 ${t.minutes} 分鐘</span></label>
+      ${t.guideId ? `<button onclick="goGuideStep('${t.guideId}')">看攻略步驟</button><button onclick="go('test')">做對應練習</button>`
+        : `<button onclick="go('${t.view}')">開始</button>`}
+    </li>`).join('')}</ul>`;
+}
+function togglePlanTask(id, checked) {
+  const plan = studyPlan(); if (!plan) return;
+  const today = localDateKey();
+  plan.taskDone[today] = plan.taskDone[today] || {};
+  if (checked) plan.taskDone[today][id] = 1; else delete plan.taskDone[today][id];
+  if (id.startsWith('guide-')) { if (checked) plan.guideDone[id.slice(6)] = today; else delete plan.guideDone[id.slice(6)]; }
+  saveStudyPlan(plan);
+  if (currentView === 'plan') renderPlan(); else if (currentView === 'home') views.home();
+}
+function goGuideStep(id) {
+  go('guides');
+  try { history.replaceState(null, '', '#guides/' + id); } catch (e) {}
+  setTimeout(() => { const el = document.getElementById('step-' + id);
+    if (el) { el.scrollIntoView({ behavior:'smooth', block:'center' }); el.classList.add('step-hl'); } }, 60);
+}
+function planMetrics(plan) {
+  const srs = store.get('srs', {}), words = D.vocab.flatMap(v => v.words);
+  const mastered = words.filter(w => wordMastered(w, srs)).length;
+  const due = words.filter(w => !srs[w.word] || srs[w.word].due <= Date.now()).length;
+  const gp = store.get('grammarProgress', {});
+  const grammarPct = units => { let done=0,total=0;
+    D.grammar.slice(0, units).forEach((g,gi)=>{ total+=g.quiz.length; done+=g.quiz.filter((_,qi)=>gp[gi+'-'+qi]).length; });
+    return total ? Math.round(done/total*100) : 0; };
+  const scores = store.get('scores', []).filter(s => s.total >= 20);
+  const pcts = scores.map(s => Math.round(s.score / s.total * 100));
+  const last3 = pcts.slice(-3);
+  const weakest = (() => { const last = scores[scores.length-1]; if (!last || !last.byPart) return null;
+    const vals = Object.values(last.byPart).filter(v=>v[1]>0).map(v=>Math.round(v[0]/v[1]*100));
+    return vals.length ? Math.min(...vals) : null; })();
+  const log = store.get('activityLog', {});
+  let planned=0, hit=0;
+  for (let i=0;i<14;i++){ const d=new Date(); d.setDate(d.getDate()-i);
+    if (plan.days.includes(d.getDay())) { planned++; if ((log[localDateKey(d)]||{}).total) hit++; } }
+  return { masteredPct: words.length?Math.round(mastered/words.length*100):0, due,
+    grammar8:grammarPct(8), grammar16:grammarPct(16), pcts, last3, weakest,
+    wrongN:store.get('wrong',[]).length, adherence: planned?Math.round(hit/planned*100):0,
+    lastSeconds: scores.length ? (scores[scores.length-1].seconds||0) : 0 };
+}
+function planExitChecks(plan) {
+  const m = planMetrics(plan), last2 = m.pcts.slice(-2);
+  if (plan.stage === 'A') return [
+    ['單字掌握率 ≥60%（目前 ' + m.masteredPct + '%）', m.masteredPct >= 60],
+    ['文法前 8 單元小測 ≥75%（目前 ' + m.grammar8 + '%）', m.grammar8 >= 75],
+    ['模擬正確率連續 2 次 ≥70%（目前 ' + (last2.join('%、')||'尚無') + (last2.length?'%':'') + '）', last2.length===2 && last2.every(p=>p>=70)]];
+  if (plan.stage === 'B') return [
+    ['模擬連續 2 次 ≥75%（目前 ' + (last2.join('%、')||'尚無') + (last2.length?'%':'') + '）', last2.length===2 && last2.every(p=>p>=75)],
+    ['最近模擬 ≤60 分鐘（目前 ' + (m.lastSeconds?Math.round(m.lastSeconds/60)+' 分鐘':'尚無') + '）', !!m.lastSeconds && m.lastSeconds <= 3600],
+    ['文法 16 單元小測 ≥85%（目前 ' + m.grammar16 + '%）', m.grammar16 >= 85]];
+  const avg = m.last3.length ? Math.round(m.last3.reduce((a,b)=>a+b,0)/m.last3.length) : 0;
+  const spread = m.last3.length ? Math.max(...m.last3)-Math.min(...m.last3) : 99;
+  return [
+    ['近 3 次模擬平均 ≥85%（目前 ' + (m.last3.length?avg+'%':'尚無') + '）', m.last3.length===3 && avg>=85],
+    ['近 3 次分差 ≤10 個百分點（目前 ' + (m.last3.length?spread:'尚無') + '）', m.last3.length===3 && spread<=10],
+    ['最弱 Part ≥75%（目前 ' + (m.weakest===null?'尚無':m.weakest+'%') + '）', m.weakest!==null && m.weakest>=75],
+    ['近 2 週學習日達成 ≥80%（目前 ' + m.adherence + '%）', m.adherence>=80]];
+}
+function planSuggestion(plan) {
+  const checks = planExitChecks(plan), m = planMetrics(plan);
+  if (checks.every(c=>c[1]) && plan.stage !== 'C')
+    return { kind:'up', text:'出口檢核已達標，建議升到下一階段（需你確認，不會自動改）。' };
+  if (checks.every(c=>c[1])) return { kind:'keep', text:'出口檢核已達標，維持精準練習並安排正式測驗時間即可。' };
+  if (plan.stage !== 'A' && m.pcts.length && m.pcts[m.pcts.length-1] < 50)
+    return { kind:'down', text:'最近模擬正確率偏低，建議先維持本階段補弱項，或降一階打底（需你確認）。' };
+  return { kind:'keep', text:'尚未達出口門檻，建議維持本階段；未達標就延長，不硬升階。' };
+}
+function planExpectedHtml() {
+  return `<div class="card"><h2>先講清楚：照計畫練，預期得到什麼？</h2>
+    <p>網路計畫落差很大：行銷型計畫常估數月跨一階，研究型估計約每提高 100 分需 200–300 小時，ETS 也沒有公布官方「幾小時換幾分」對照表。所以本站<b>不承諾分數</b>，只寫預期區間，升階看出口檢核、不看日曆。</p>
+    ${Object.values(PLAN_STAGES).map(s=>`<p><b>階段 ${s.id}（${s.band} ${s.name}）</b>：${esc(s.expected)}<br><span class="muted small">出口檢核：${esc(s.exit)}</span></p>`).join('')}
+    <p class="muted small">分數帶僅作學習路徑分流；本站為原創練習、非官方試題，不保證成績。</p></div>`;
+}
+/* ----- 5 分鐘快篩（12 題：字彙/文法/聽力各 4） ----- */
+let planDraft = { stage:'A', minutes:30, days:[1,2,3,4,5], targetDate:'', screening:null };
+let screening = null;
+function shuffled(a){ const x=[...a]; for(let i=x.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[x[i],x[j]]=[x[j],x[i]];} return x; }
+function startScreening() {
+  const words = shuffled(D.vocab.flatMap(v=>v.words)).slice(0,4);
+  const vocabQ = words.map(w=>{ const opts=shuffled([w.zh,...shuffled(D.vocab.flatMap(v=>v.words).filter(x=>x.zh!==w.zh)).slice(0,3).map(x=>x.zh)]);
+    return { kind:'字彙', prompt:'「' + w.word + '」的意思是？', options:opts, answer:opts.indexOf(w.zh) }; });
+  const grammarQ = shuffled(allQuestions().filter(q=>q.part===5)).slice(0,4)
+    .map(q=>({ kind:'文法', prompt:q.prompt, options:q.options, answer:q.answer }));
+  const listenQ = shuffled(allQuestions().filter(q=>q.part===2)).slice(0,4)
+    .map(q=>({ kind:'聽力', prompt:'聽問題，選最適當的回應。', speakText:q.prompt, options:q.options, answer:q.answer }));
+  screening = { qs:[...vocabQ,...grammarQ,...listenQ], idx:0, correct:0 };
+  renderScreening();
+}
+function renderScreening() {
+  const area = document.getElementById('screeningArea'); if (!area || !screening) return;
+  if (screening.idx >= screening.qs.length) {
+    const pct = Math.round(screening.correct / screening.qs.length * 100);
+    const stage = pct < 50 ? 'A' : pct < 80 ? 'B' : 'C';
+    planDraft.stage = stage; planDraft.screening = { score:screening.correct, total:screening.qs.length, at:new Date().toISOString() };
+    area.innerHTML = `<div class="explain"><b>快篩結果：${screening.correct}/${screening.qs.length}（${pct}%）</b>，建議從階段 ${stage}（${PLAN_STAGES[stage].band}）開始。你仍可手動改階段。</div>`;
+    screening = null; renderPlan(); return;
+  }
+  const q = screening.qs[screening.idx];
+  area.innerHTML = `<p class="muted">快篩 ${screening.idx+1}/${screening.qs.length} · ${q.kind}</p>
+    <p class="question">${esc(q.prompt)}</p>
+    ${q.speakText ? `<div class="btn-row"><button class="btn-primary" onclick="speak(screening.qs[screening.idx].speakText)">🔊 播放問題</button></div>` : ''}
+    ${q.options.map((o,j)=>`<button class="opt" onclick="answerScreening(${j})"><span class="letter">${'ABCD'[j]}</span>${esc(o)}</button>`).join('')}`;
+  if (q.speakText) speak(q.speakText);
+}
+function answerScreening(j) {
+  if (!screening) return;
+  if (j === screening.qs[screening.idx].answer) screening.correct++;
+  screening.idx++; renderScreening();
+}
+/* ----- 提醒 ----- */
+function planReminderDue() {
+  const plan = studyPlan(), r = studyReminder();
+  if (!plan || !r.enabled) return false;
+  const today = localDateKey();
+  if (r.pausedUntil && today <= r.pausedUntil) return false;
+  if (!plan.days.includes(new Date().getDay())) return false;
+  const now = new Date(), hm = String(now.getHours()).padStart(2,'0') + ':' + String(now.getMinutes()).padStart(2,'0');
+  if (hm < r.time || r.lastNotified === today) return false;
+  const tasks = planTodayTasks(plan, today), done = planTaskDoneMap(plan, today);
+  return tasks.some(t=>!done[t.id]);
+}
+function checkPlanReminder() {
+  const r = studyReminder();
+  if (!planReminderDue() || !r.browser) return;
+  if (!('Notification' in window) || Notification.permission !== 'granted') return;
+  try { new Notification('上班族英文自習室', { body:'今天的學習任務還沒完成，花幾分鐘打開今日任務吧。' }); } catch(e) {}
+  r.lastNotified = localDateKey(); saveStudyReminder(r);
+}
+function enableBrowserReminder() {
+  if (!('Notification' in window)) { alert('這個瀏覽器不支援通知。建議改用 .ics 行事曆匯出，跨裝置最可靠。'); return; }
+  Notification.requestPermission().then(p => {
+    const r = studyReminder(); r.browser = p === 'granted'; r.enabled = true; saveStudyReminder(r);
+    alert(p === 'granted' ? '瀏覽器通知已開啟。注意：關閉分頁後可能收不到，.ics 行事曆更可靠。' : '通知權限未開啟。可改用站內今日任務或 .ics 行事曆匯出。');
+    renderPlan();
+  });
+}
+function setReminder(patch) { saveStudyReminder({ ...studyReminder(), ...patch }); renderPlan(); }
+function pauseReminder(days) {
+  const d = new Date(); d.setDate(d.getDate() + days);
+  setReminder({ pausedUntil: localDateKey(d) });
+}
+function exportPlanIcs() {
+  const plan = studyPlan(), r = studyReminder(); if (!plan) return;
+  const byday = plan.days.map(d=>['SU','MO','TU','WE','TH','FR','SA'][d]).join(',');
+  const next = new Date(); let guard = 0;
+  while (!plan.days.includes(next.getDay()) && guard++ < 8) next.setDate(next.getDate()+1);
+  const dt = localDateKey(next).replace(/-/g,'') + 'T' + r.time.replace(':','') + '00';
+  const stage = PLAN_STAGES[plan.stage];
+  const ics = ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//office-english-study-room//plan//ZH','BEGIN:VEVENT',
+    'UID:study-plan-' + Date.now() + '@office-english-study-room','DTSTAMP:' + new Date().toISOString().replace(/[-:]/g,'').split('.')[0] + 'Z',
+    'DTSTART:' + dt,'RRULE:FREQ=WEEKLY;BYDAY=' + byday,
+    'SUMMARY:英文自習室今日任務（階段 ' + plan.stage + ' ' + stage.band + '，約 ' + plan.minutes + ' 分鐘）',
+    'DESCRIPTION:打開上班族英文自習室完成今日任務。分數帶僅供分流，不保證成績。',
+    'BEGIN:VALARM','TRIGGER:PT0M','ACTION:DISPLAY','DESCRIPTION:英文學習時間到了','END:VALARM',
+    'END:VEVENT','END:VCALENDAR'].join('\r\n');
+  downloadFile('english-study-reminder.ics', ics, 'text/calendar;charset=utf-8');
+}
+/* ----- 計畫頁 ----- */
+function renderPlan() {
+  const plan = studyPlan(), r = studyReminder();
+  if (!plan) {
+    main.innerHTML = planExpectedHtml() + `<div class="card"><h2>選擇你的階段</h2>
+      <p class="muted">10 秒自評，或做 5 分鐘快篩（12 題：字彙／文法／聽力各 4）分流。&lt;50%→A、50–79%→B、≥80%→C，可手動改。</p>
+      <div class="btn-row">${Object.values(PLAN_STAGES).map(s=>
+        `<button class="${planDraft.stage===s.id?'btn-primary':''}" onclick="planDraft.stage='${s.id}';renderPlan()">階段 ${s.id}：${s.band} ${s.name}</button>`).join('')}
+        <button onclick="startScreening()">▶ 5 分鐘快篩</button></div>
+      <div id="screeningArea"></div>
+      ${planDraft.screening ? `<p class="muted">快篩 ${planDraft.screening.score}/${planDraft.screening.total}，已建議階段 ${planDraft.stage}。</p>` : ''}
+      <h3 style="margin-top:16px">每日時間與學習日</h3>
+      <div class="btn-row">${[30,60].map(m=>`<button class="${planDraft.minutes===m?'btn-primary':''}" onclick="planDraft.minutes=${m};renderPlan()">每日 ${m} 分鐘</button>`).join('')}</div>
+      <p>${[1,2,3,4,5,6,0].map(d=>`<label class="plan-day"><input type="checkbox" ${planDraft.days.includes(d)?'checked':''} onchange="togglePlanDay(${d},this.checked)"> 週${PLAN_DAY_LABELS[d]}</label>`).join(' ')}</p>
+      <p><label>目標日期（選填） <input type="date" value="${esc(planDraft.targetDate)}" onchange="planDraft.targetDate=this.value"></label></p>
+      <h3>週計畫預覽（階段 ${planDraft.stage}）</h3>
+      <ul>${PLAN_STAGES[planDraft.stage].mix.map(([label,pct])=>`<li>${esc(label)} ${pct}%（約 ${Math.max(5,Math.round(planDraft.minutes*pct/100))} 分鐘）</li>`).join('')}
+      <li>練習攻略每週 1 步＋對應練習（10–15 分鐘，從上列配比撥出，不另加總時數）</li></ul>
+      <p class="muted small">同意後才啟用提醒；提醒可暫停 7 天或完全關閉，每日最多 1 次。Email／LINE 需後端，現階段不提供、不承諾。</p>
+      <div class="btn-row"><button class="btn-primary" onclick="agreePlan()">同意並開始</button></div></div>`;
+    return;
+  }
+  const stage = PLAN_STAGES[plan.stage], checks = planExitChecks(plan), sug = planSuggestion(plan);
+  const overdue = (() => { const d=new Date(); d.setDate(d.getDate()-1); const k=localDateKey(d);
+    const t=planTodayTasks(plan,k), done=planTaskDoneMap(plan,k);
+    return t.length && t.some(x=>!done[x.id]) ? k : ''; })();
+  main.innerHTML = `<div class="card"><h2>今日任務</h2>
+      ${overdue ? `<p class="muted">昨天（${overdue}）還有任務未完成，不用補打卡，今天照常進行即可。</p>` : ''}
+      ${planTodayHtml(plan)}</div>
+    <div class="card"><h2>週檢核與出口門檻</h2>
+      <p class="muted">階段 ${plan.stage}（${stage.band} ${stage.name}）· ${esc(stage.goal)}${plan.targetDate ? ' · 目標日期 ' + esc(plan.targetDate) : ''}</p>
+      <ul>${checks.map(([label,ok])=>`<li>${ok?'✅':'⬜'} ${esc(label)}</li>`).join('')}</ul>
+      <div class="explain"><b>建議：</b>${esc(sug.text)}</div>
+      <div class="btn-row">
+        ${sug.kind==='up' ? `<button class="btn-primary" onclick="changePlanStage('${plan.stage==='A'?'B':'C'}')">確認升階</button>` : ''}
+        ${sug.kind==='down' ? `<button onclick="changePlanStage('${plan.stage==='C'?'B':'A'}')">確認降一階</button>` : ''}
+        <button onclick="go('test')">做模擬測驗檢核</button><button onclick="go('scores')">看成績分析</button>
+      </div>
+      <p class="muted small">${esc(stage.expected)}</p></div>
+    <div class="card"><h2>提醒設定</h2>
+      <p class="muted">站內今日任務永遠可用。瀏覽器通知僅在瀏覽器開啟且支援時有效，關閉分頁可能收不到；.ics 行事曆匯出跨裝置最可靠。每日最多 1 次，可暫停或關閉。</p>
+      <p><label><input type="checkbox" ${r.enabled?'checked':''} onchange="setReminder({enabled:this.checked})"> 啟用提醒</label>
+      <label style="margin-left:12px">時間 <input type="time" value="${esc(r.time)}" onchange="setReminder({time:this.value})"></label></p>
+      ${r.pausedUntil && localDateKey() <= r.pausedUntil ? `<p class="muted">已暫停至 ${esc(r.pausedUntil)}。</p>` : ''}
+      <div class="btn-row">
+        <button onclick="enableBrowserReminder()">開啟瀏覽器通知${r.browser?'（已開啟）':''}</button>
+        <button onclick="exportPlanIcs()">⬇ 匯出 .ics 行事曆</button>
+        <button onclick="pauseReminder(7)">暫停 7 天</button>
+        <button onclick="setReminder({enabled:false,browser:false,pausedUntil:''})">完全關閉提醒</button>
+      </div></div>
+    <div class="card"><h2>計畫調整</h2>
+      <div class="btn-row">${Object.values(PLAN_STAGES).map(s=>
+        `<button class="${plan.stage===s.id?'btn-primary':''}" onclick="changePlanStage('${s.id}')">階段 ${s.id} ${s.band}</button>`).join('')}
+        ${[30,60].map(m=>`<button class="${plan.minutes===m?'btn-primary':''}" onclick="changePlanMinutes(${m})">每日 ${m} 分鐘</button>`).join('')}
+        <button onclick="resetPlan()">重設計畫</button></div>
+      <p class="muted small">攻略完成紀錄：${Object.keys(plan.guideDone||{}).length} 步（${Object.keys(plan.guideDone||{}).join('、')||'尚無'}）。計畫與提醒設定會隨進度匯出／匯入備份。</p></div>`
+    + planExpectedHtml();
+}
+function togglePlanDay(d, checked) {
+  planDraft.days = checked ? [...new Set([...planDraft.days, d])] : planDraft.days.filter(x=>x!==d);
+  if (!planDraft.days.length) planDraft.days = [d];
+  renderPlan();
+}
+function agreePlan() {
+  saveStudyPlan({ stage:planDraft.stage, minutes:planDraft.minutes, days:planDraft.days,
+    targetDate:planDraft.targetDate, startDate:localDateKey(), agreedAt:new Date().toISOString(),
+    guideDone:{}, taskDone:{}, screening:planDraft.screening });
+  saveStudyReminder({ ...studyReminder(), enabled:true });
+  renderPlan();
+}
+function changePlanStage(stage) { const p=studyPlan(); if(!p)return; p.stage=stage; p.startDate=localDateKey(); saveStudyPlan(p); renderPlan(); }
+function changePlanMinutes(m) { const p=studyPlan(); if(!p)return; p.minutes=m; saveStudyPlan(p); renderPlan(); }
+function resetPlan() { if (!confirm('確定重設計畫？今日任務與攻略完成紀錄會清除，學習進度不受影響。')) return;
+  localStorage.removeItem('studyPlan'); planDraft={stage:'A',minutes:30,days:[1,2,3,4,5],targetDate:'',screening:null}; renderPlan(); }
+views.plan = renderPlan;
+(function addPlanNav() {
+  const panel = document.getElementById('navPanelLearn'); if (!panel || panel.querySelector('[data-view="plan"]')) return;
+  const b=document.createElement('button'); b.type='button'; b.dataset.view='plan'; b.textContent='學習計畫';
+  b.onclick=()=>go('plan'); panel.prepend(b);
+})();
+(function wrapHomePlan() {
+  const orig = views.home;
+  views.home = function () {
+    orig();
+    const plan = studyPlan();
+    const html = plan
+      ? `<div class="card"><h2>📅 今日任務（階段 ${plan.stage} ${PLAN_STAGES[plan.stage].band}）</h2>${planTodayHtml(plan)}
+         <div class="btn-row"><button onclick="go('plan')">計畫與提醒設定</button></div></div>`
+      : `<div class="card"><h2>📅 分階段學習計畫</h2>
+         <p class="muted">300–500／500–700／700–900 三階段，含練習攻略與提醒。不承諾分數，先看誠實預期再決定。</p>
+         <div class="btn-row"><button class="btn-primary" onclick="go('plan')">看計畫與預期成果</button></div></div>`;
+    main.insertAdjacentHTML('afterbegin', html);
+  };
+})();
+setInterval(checkPlanReminder, 60000);
+setTimeout(checkPlanReminder, 3000);
+
+
 /* hash 路由初始化：所有 views 註冊完畢後才啟動，#wordbook 可直達/書籤/上一頁 */
 window.addEventListener('hashchange', () => {
   const view = location.hash.replace(/^#/, '');
+  if (view.startsWith('guides/')) { goGuideStep(view.slice(7)); return; }
   if (views[view] && view !== currentView) go(view);
 });
 (function initRoute() {
   const view = location.hash.replace(/^#/, '');
-  if (views[view]) go(view);
+  if (view.startsWith('guides/')) goGuideStep(view.slice(7));
+  else if (views[view]) go(view);
   else {
     try { history.replaceState(null, '', '#home'); } catch (e) {}
     go('home');

@@ -424,3 +424,11 @@ a.brand:focus-visible{outline:3px solid var(--primary);outline-offset:2px}
 @media(max-width:640px){.brand-mark{width:46px;height:46px}}
 
 .flash-art-back{max-width:200px}
+
+/* #26 學習計畫 */
+.plan-tasks{list-style:none;padding:0;margin:12px 0;display:grid;gap:10px}
+.plan-tasks li{display:flex;gap:10px;align-items:center;flex-wrap:wrap;border:1px solid var(--border);border-radius:12px;padding:10px 12px}
+.plan-tasks label{flex:1 1 260px;cursor:pointer}
+.plan-tasks input[type=checkbox]{width:20px;height:20px;vertical-align:-4px}
+.plan-day{display:inline-block;margin:4px 8px 4px 0}
+@media (max-width:480px){.plan-tasks li{align-items:flex-start}.plan-tasks button{flex:1}}
