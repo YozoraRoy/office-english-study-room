@@ -422,3 +422,5 @@ a.brand:focus-visible{outline:3px solid var(--primary);outline-offset:2px}
 .brand-mark svg{display:block;width:100%;height:100%}
 .brand-name .brand-accent{color:#2563eb}
 @media(max-width:640px){.brand-mark{width:46px;height:46px}}
+
+.flash-art-back{max-width:200px}

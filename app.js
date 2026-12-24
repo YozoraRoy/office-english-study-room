@@ -765,7 +765,7 @@ function byLevel(pool){return levelFilter?pool.filter(w=>w.level===levelFilter):
    各主題一張原創 SVG 情境圖（程式生成、無外部素材）＋每字圖示。
    圖示先依詞義關鍵字對應，未命中用主題圖示，確保 核心字彙全覆蓋。 */
 const THEME_ART=[
- ['⭐','#f6c453','#e67e22','核心詞彙'],['🔗','#7fb3d5','#1d6fb8','常用片語'],
+ ['📚','#f6c453','#e67e22','核心詞彙'],['🔗','#7fb3d5','#1d6fb8','常用片語'],
  ['🗂️','#a3b18a','#588157','辦公行政'],['👥','#f4a261','#e76f51','人事管理'],
  ['💰','#90be6d','#43aa8b','財務會計'],['🏢','#8ecae6','#219ebc','房屋地產'],
  ['✈️','#90e0ef','#0077b6','商務旅行'],['📣','#ffafcc','#c9184a','市場行銷'],
@@ -791,62 +791,225 @@ function themeArt(vi,cls){
     <text x="160" y="88" font-size="58" text-anchor="middle">${a[0]}</text>
     <text x="160" y="122" font-size="13" font-weight="700" fill="#fff" text-anchor="middle">${a[3]}</text></svg>`;
 }
-const ICON_RULES=[
- [/錢|金|費|價|成本|預算|帳|稅|薪|獎金|貸款|債務|基金|投資|股|利潤|收入|支出|付款|現金|支票|發票|收據|折扣|退款|財務|會計|審計|資產|負債|資本|利息|匯率|貨幣|銀行|存款|保險|賠償|罰款|小費|租金|押金|餘額|金額|赤字|盈餘|補助|津貼|福利|年金/,'💰'],
- [/會議|談判|協商|討論|簡報|演講|議程|主持|出席|投票|選舉|委員|代表|協議|共識|僵局|仲裁|調解|提案|決議/,'🤝'],
- [/合約|法律|法規|條款|訴訟|法院|律師|控告|起訴|違約|違反|責任|義務|權利|許可|授權|同意|簽署|簽名|證書|契據|專利|版權|商標|政策|政府|機關|議會|官方|規定|規範|標準|資格|證照|執照/,'⚖️'],
- [/電腦|軟體|硬體|網路|網站|郵件|資料|數據|檔案|程式|系統|伺服器|密碼|登入|下載|上傳|螢幕|鍵盤|印表機|裝置|技術|數位|線上|虛擬|自動|故障|當機|病毒|備份|版本|平台|介面|雲端|電子|充電|插頭|電池|訊號|連線/,'💻'],
- [/旅行|航班|飛機|機場|登機|行李|旅館|飯店|住宿|訂房|車票|票價|火車|公車|計程車|租車|護照|簽證|海關|目的地|行程|出差|觀光|遊客|導遊|地圖|路線|抵達|出發|延誤|轉機|座位|港口|渡輪|駕駛|停車/,'✈️'],
- [/房屋|房地產|租賃|出租|承租|房東|房客|公寓|住宅|辦公室|大樓|建築|樓層|房間|廚房|浴室|陽台|庭院|花園|屋頂|家具|裝修|維修|冷氣|電梯|樓梯|走廊|大廳|倉庫|土地|社區|鄰居|物業/,'🏢'],
- [/食物|餐|廚師|餐廳|菜單|烹飪|美味|食材|蔬菜|水果|海鮮|甜點|飲料|咖啡|茶|酒|早餐|午餐|晚餐|宴會|外燴|訂位|烘焙|麵包|蛋糕|食譜|口味|營養|飲食/,'🍽️'],
- [/健康|醫療|醫院|醫生|護士|病人|疾病|症狀|疼痛|治療|藥|手術|檢查|診斷|疫苗|牙科|心理|壓力|運動|健身|睡眠|疲勞|受傷|過敏|氣喘|血壓|心臟|感染|衛生|消毒|口罩|急救|復健|體重/,'🏥'],
- [/購物|零售|商店|商場|顧客|消費者|商品|產品|標籤|貨架|走道|櫃台|收銀|結帳|退貨|換貨|特賣|促銷|優惠|品牌|包裝|尺寸|顏色|款式|服裝|鞋|禮物|紀念品|庫存|缺貨|售罄|訂購|配送/,'🛍️'],
- [/市場|行銷|廣告|宣傳|銷售|推銷|客戶|調查|問卷|趨勢|競爭|市占|策略|社群|媒體|新聞|雜誌|電視|廣播|橫幅|海報|傳單|目錄|展示|展覽|發表會|贊助|公關|形象|口碑|評論|評價|評分|排名|暢銷|需求/,'📣'],
- [/生產|製造|工廠|研發|研究|開發|設計|工程|品質|檢驗|測試|實驗|樣品|原型|零件|組裝|機器|原料|材料|產量|產能|效率|缺陷|瑕疵|創新|發明|流程|操作|出貨/,'🏭'],
- [/採購|物流|供應|訂單|運送|貨運|卡車|條碼|追蹤|交貨|收貨|驗收|進口|出口|關稅|貨櫃|搬運|裝載|卸貨|運費|運輸|供應鏈|批發|經銷|代理/,'🚚'],
- [/人事|員工|雇主|雇員|招募|招聘|面試|錄取|辭職|退休|升遷|晉升|薪資|培訓|訓練|考核|績效|主管|經理|同事|團隊|部門|職位|職缺|申請者|候選人|履歷|經驗|技能|專業|領導|加班|休假|請假|出勤|紀律|解雇|裁員|全職|兼職|實習/,'👥'],
- [/辦公|行政|文件|報告|備忘錄|信件|信封|郵寄|影印|列印|掃描|傳真|電話|日曆|預約|安排|通知|公告|表格|申請表|填寫|提交|審核|批准|歸檔|整理|辦公桌|文具|筆記本|資料夾|抽屜|識別證|名片|接待|訪客/,'🗂️'],
- [/活動|博覽|研討會|講座|工作坊|典禮|慶典|晚會|頒獎|獎項|比賽|競賽|表演|音樂會|戲劇|電影|藝術|博物館|節慶|假日|週年|開幕|閉幕|入場|門票|票券|舞台|音響|燈光|佈置|裝飾|邀請|嘉賓|募款|慈善/,'🎪'],
- [/服務|客服|協助|幫助|支援|諮詢|詢問|投訴|抱怨|問題|解決|回覆|回應|滿意|保固|預約服務|接待服務|禮貌|態度|等待|排隊|熱線|專線|售後|安裝|設定|教學|指導|說明|手冊|指南/,'🛎️'],
- [/時間|日期|期限|截止|到期|延遲|提前|準時|遲到|日程|期間|階段|開始|結束|完成|進度|計畫|小時|分鐘|季節|春季|夏季|秋季|冬季|週末|平日|早晨|下午|晚上|夜晚/,'🕐'],
- [/天氣|氣候|雨|雪|風|雲|晴|溫度|濕度|颱風|地震|洪水|火災|災害|環境|自然|植物|動物|海洋|河流|山|森林|公園|花|樹|空氣|污染|回收|節能|環保|永續|太陽能|能源|資源|垃圾/,'🌿'],
- [/教育|學習|學校|大學|學院|課程|學位|文憑|考試|測驗|成績|分數|作業|論文|教授|老師|學生|學員|圖書館|書籍|教材|字典|語言|翻譯|口譯|閱讀|寫作|聽力|文法|單字|發音/,'🎓'],
- [/車輛|汽車|巴士|地鐵|捷運|腳踏車|機車|高速公路|橋|隧道|紅綠燈|路口|乘客|月台|車站|燃料|汽油|輪胎|引擎|煞車|安全帶/,'🚗'],
- [/增加|減少|上升|下降|成長|衰退|改善|擴大|縮小|提高|降低|加強|加速|減速|停止|繼續|保持|改變|調整|修改|更新|替換|移除|添加|刪除|建立|創建|設立|廢除|取消|拒絕|接受|反對|支持|建議|推薦|要求|請求|提供|獲得|取得|失去|贏得|失敗|成功/,'📈'],
- [/重要|主要|關鍵|核心|基本|必要|必須|可能|確定|明顯|清楚|模糊|複雜|簡單|困難|容易|快速|緩慢|有效|適當|正確|錯誤|準確|精確|大約|幾乎|完全|部分|全部|相同|不同|類似|獨特|普通|特殊|一般|具體|正式|公開|私人|商業|工業/,'💡'],
- [/市長|州長|部長|會員|選民|證人|裁判|評審|引座員|管理員|清潔人員|聽眾|觀眾|群眾|倡導者|成員|人員|人物|客人|訪客|使用者|讀者|作者|編輯|記者|藝術家|音樂家|演員|歌手|選手|教練|裁判|志工|居民|公民|旅客|乘客|司機|廚師|農夫|工人|工程師|設計師|建築師|會計師|顧問|專家|學者|科學家/,'👤'],
- [/場地|地點|位置|市中心|地下室|閣樓|車庫|休息室|貴賓室|大使館|旗艦店|場所|區域|地區|地帶|郊區|鄉村|城市|城鎮|村莊|首都|港口|碼頭|車站|機場|廣場|街道|巷|大道|十字路口|角落|邊緣|中心|頂部|底部|內部|外部|前方|後方|旁邊|對面|附近|遠處/,'📍'],
- [/溝通|對話|傳達|表達|陳述|聲明|宣告|宣布|通知|告知|說明|解釋|描述|敘述|提及|引用|回應|回答|詢問|請求|要求|命令|指示|建議|勸告|說服|爭論|辯論|討論|談話|聊天|演講|簡報|報告|回饋|意見|評論|批評|讚美|抱怨|道歉|感謝|祝賀|邀請|歡迎|告別|問候/,'💬'],
- [/思考|考慮|認為|相信|假設|推測|預期|期待|預料|意識|知情|理解|了解|知道|記得|忘記|學習|研究|分析|判斷|決定|選擇|比較|對照|評估|估計|計算|測量|觀察|注意|專注|聚焦|焦點|重點|細節|因素|要素|方面|層面|概念|想法|觀點|態度|信念|信心|耐心|同理心|隱私|願景|目標|目的|意圖|動機/,'🧠'],
- [/達成|實現|履行|滿足|完成|成功|成就|努力|嘗試|致力|承諾|保證|確保|勝任|能力|能幹|熟練|專業|經驗|技巧|才華|優勢|好處|利益|價值|品質|標準|水準|程度|範圍|規模|數量|總數|比例|比率|百分比|平均|總計|合計|部分|整體|全部|多數|少數|額外|附加|替代|選擇|選項|方案|方法|方式|途徑|手段|工具|設備|裝置|機器|儀器|器具|用品|物品|物件|材料|物質|成分|元素|碳|磚|金屬|塑膠|玻璃|木材|布料|紙張/,'🎯'],
- [/副本|複製|文件|檔案|資料|記錄|紀錄|名單|清單|目錄|小冊子|手冊|指南|說明書|報告|摘要|大綱|草稿|原稿|稿件|文章|論文|書籍|雜誌|報紙|新聞|信件|郵件|訊息|簡訊|通知|公告|海報|傳單|標籤|貼紙|記號|符號|標誌|圖表|圖形|圖片|照片|影像|影片|錄音|錄影/,'📄'],
- [/漏|洩漏|損壞|破損|裂|斷|故障|中斷|停電|斷線|危險|危害|風險|威脅|警告|警報|緊急|事故|意外|傷害|傷口|疼痛|頭痛|發燒|糖尿病|失眠|免疫|康復|恢復|治療|藥物|劑量|肌肉|視力|聽力|身體|手|腳|頭|臉|眼睛|耳朵|嘴巴|牙齒|心臟|血液|骨骼|皮膚|頭髮/,'⚠️'],
- [/分配|分派|指派|委派|派遣|發送|轉寄|轉交|寄送|郵寄|運送|交付|提交|呈交|提供|供應|給予|贈送|捐款|捐贈|貢獻|促成|協助|幫助|支援|合作|結盟|聯盟|夥伴|團隊|組織|機構|單位|部門|局|處|委員會|協會|學會|基金會|公司|企業|集團|品牌|商譽|善意|信譽|名聲/,'🤲'],
- [/放棄|免除|否決|無罪|裁決|判決|驅逐|勒令|遵守|配合|符合|適應|調整|改變|轉變|轉換|替代|取代|交換|互換|退還|歸還|償還|補償|賠償|彌補|修復|修理|維護|保養|保護|保存|節約|節省|浪費|消耗|使用|利用|應用|實施|執行|實行|進行|處理|解決|應對|面對|克服|避免|預防|防止|阻止|禁止|允許|許可|授權|批准|同意|接受|拒絕|反對|抗議|申訴|投訴/,'🔄'],
- [/大批|散裝|大量|眾多|許多|很多|很少|少數|足夠|充足|缺乏|不足|短缺|過剩|多餘|額外|附加|主要|次要|首要|重要|關鍵|核心|基本|根本|本質|特徵|特性|性質|屬性|特點|優點|缺點|長處|短處|強項|弱項|機會|挑戰|困難|問題|議題|主題|話題|內容|資訊|消息|新聞|事實|真相|證據|證明|跡象|徵兆|信號|訊號|指示|標示|標記|記號/,'📌'],
- [/因為|由於|因此|所以|然而|但是|雖然|儘管|如果|除非|為了|以便|根據|依照|關於|對於|除了|包括|例如|特別是|尤其|此外|另外|同時|首先|其次|最後|總之|事實上|實際上|顯然|無論|只要|一旦|自從|直到/,'🔗']];
-function wordIcon(w,vi){
-  const r=ICON_RULES.find(([re])=>re.test(w.zh||''));
-  if(r)return r[1];
-  return (THEME_ART[vi>=0?vi:0]||THEME_ART[0])[0];
+/* 情境圖（2026-12-24 重繪）：依詞義＋例句選場景，原創 SVG 向量繪製，無外部素材。
+   舊版只用中文釋義關鍵字對單一 emoji，未命中就落回主題圖示（核心主題＝星星），
+   996 詞中 263 詞是預設圖、72 詞是星星。新版：專屬對照表 → 中文規則 → 例句英文規則 → 主題場景，
+   不再有星星兜底；圖案是「主物＋情境道具＋狀態徽章」的記憶場景，正面不寫中文避免洩答。 */
+const WORD_SCENE={};
+('unclear:ambiguous,imply,otherwise,condition,proviso,precondition,prerequisite,in the event of,regardless of;'
++'clothes:rack,apron,try on,blinds,carpet,lanyard;'
++'people:census,rally,diverse,diversity,demographic,attendee,quorum,consist,population;'
++'cursor:cursor,homepage,browser,link,module,function,feature,interface;'
++'mail:inbox,mailbox,attachment,callback,extension,postage;'
++'prototype:mockup,formula,benchmark,calibration,threshold,prototype;'
++'forklift:forklift,crane,conveyor,assembly line;'
++'food:marinade,broth,bake,bland,spicy,snack,chef,cuisine,entree,appetizer,portion;'
++'ticket:voucher,ticket,check-in,terminal,standby;'
++'wedding:wedding,medal,ceremony;'
++'map:zoning,abroad,domestic,national,driveway,jurisdiction,constitution;'
++'travel:voyage,journey,trip,tour,commute,altitude;'
++'office:adapter,binder,cabinet,storage,bookshelf,clipboard,desk lamp,ergonomic,highlighter,keycard,laminator,mousepad,paperclip,shredder,partition,projector,spreadsheet,wastebasket,whiteboard,turnstile,workstation,counter,boutique;'
++'tech:firewall,wireless,sensor,biometric,broadband,compatible,firmware,encryption,graphics card,motherboard,security,access,domain;'
++'people2:hire,shift,career,morale,remote,tenure,absence,assignment,flexible,guideline,vacancy,workload,authority,performance,probation,workplace,acqui-hire,responsibility,gig,heir,former,session;'
++'money:net,audit,annual,credit,accumulate,deductible,forecast,overdue,revenue,withdraw,bookkeeping,depreciation,discount rate,outstanding,quarterly,transaction,amortization,liquidity,auction;'
++'building:broker,heating,entrance,facility,floor plan,construction,renovation,air conditioning,square footage;'
++'marketing:appeal,attract,brochure,launch,promote,behavior,convince,generate,incentive,influence,loyalty,outreach,purchase,differentiate,endorsement,exclusive,preference,subscription;'
++'factory:detect,upgrade,corrective,optimize,rework,rigorous,scientific,breakthrough,certification,durability,sturdy,stock,package,outsourcing;'
++'law:dispute,plaintiff,terminate,allegation,confidential,defamation,infringement,negligence,nondisclosure,settlement,confidentiality,embezzlement,void;'
++'meeting:adjourn,motion,rebuttal,concession,deliberation,flexibility;'
++'nature:emission,energy,relax,habit,rest;'
++'health:nurse,clinic,vitamin;'
++'event:parade,carnival,dismantle,exhibitor,fireworks,in honor of,in memory of;'
++'yoga:yoga;'
++'idea:definite,comprehensive,thorough,meticulous,remarkable,preliminary,eventually,immediate,frequent,convenient,inconvenient,familiar,identify,expose,exceed,affect,concern,current,depend,trust,merge,postpone,restock,respectively,in terms of,instead of,prior to,in charge of,in contrast to,in control of,in relation to,in return for,in search of,replace'
+).split(';').forEach(g=>{const i=g.indexOf(':');g.slice(i+1).split(',').forEach(w=>WORD_SCENE[w]=g.slice(0,i));});
+const SCENE_RULES=[
+ [/模稜|含糊|模糊|不清|暗示|意味/,'unclear'],
+ [/爭議|糾紛|衝突|爭論|辯論|投訴|抱怨|反駁|指控|誹謗/,'dispute'],
+ [/錢|金|費|價|成本|預算|帳|稅|薪|獎金|貸款|債務|基金|投資|股|利潤|收入|支出|付款|現金|支票|發票|收據|折扣|退款|財務|會計|審計|稽核|資產|負債|資本|利息|匯率|貨幣|銀行|存款|保險|賠償|罰款|小費|租金|押金|餘額|金額|赤字|盈餘|補助|津貼|福利|年金|營收|信用|提領|交易|拍賣|淨額|自付額|折現|攤銷|流動性|折舊|簿記/,'money'],
+ [/增加|上升|成長|改善|擴大|提高|加強|加速|超越|超過|顯著|累積|預測/,'chartUp'],
+ [/減少|下降|衰退|縮小|降低|減速|逾期|未清償|短缺|缺乏/,'chartDown'],
+ [/會議|談判|協商|討論|簡報|演講|議程|主持|出席|投票|選舉|委員|代表|協議|共識|僵局|仲裁|調解|提案|決議|休會|動議|場次|讓步|審議|法定人數/,'meeting'],
+ [/合約|條款|簽署|簽名|同意|授權|許可|保密|機密|但書|前提|先決/,'contract'],
+ [/法律|法規|訴訟|法院|律師|控告|起訴|違約|違反|責任|義務|權利|證書|契據|專利|版權|商標|政策|政府|機關|議會|官方|規定|規範|標準|資格|證照|執照|原告|侵權|疏忽|管轄|憲法|侵占|和解|終止|無效/,'law'],
+ [/電腦|軟體|硬體|網路|網站|郵件|資料|數據|檔案|程式|系統|伺服器|密碼|登入|下載|上傳|螢幕|鍵盤|印表機|裝置|技術|數位|線上|虛擬|自動|故障|當機|病毒|備份|版本|平台|介面|雲端|電子|充電|插頭|電池|訊號|連線|游標|首頁|瀏覽器|防火牆|無線|感測|生物辨識|寬頻|相容|韌體|加密|顯示卡|主機板|存取|網域|模組|功能|連結|安全/,'tech'],
+ [/旅行|航班|飛機|機場|登機|行李|旅館|飯店|住宿|訂房|車票|票價|火車|公車|計程車|租車|護照|簽證|海關|目的地|行程|出差|觀光|遊客|導遊|地圖|路線|抵達|出發|延誤|轉機|座位|港口|渡輪|駕駛|停車|航程|旅程|旅遊|通勤|航廈|報到|候補|國外|國內|海拔/,'travel'],
+ [/房屋|房地產|租賃|出租|承租|房東|房客|公寓|住宅|辦公室|大樓|建築|樓層|房間|廚房|浴室|陽台|庭院|花園|屋頂|家具|裝修|維修|冷氣|電梯|樓梯|走廊|大廳|倉庫|土地|社區|鄰居|物業|入口|設施|平面圖|建設|翻修|空調|面積|暖氣|經紀人|分區/,'building'],
+ [/食物|餐|廚師|餐廳|菜單|烹飪|美味|食材|蔬菜|水果|海鮮|甜點|飲料|咖啡|茶|酒|早餐|午餐|晚餐|宴會|外燴|訂位|烘焙|麵包|蛋糕|食譜|口味|營養|飲食|辣|醃料|高湯|點心|料理|主菜|圍裙|份量/,'food'],
+ [/健康|醫療|醫院|醫生|護士|護理|病人|疾病|症狀|疼痛|治療|藥|手術|檢查|診斷|疫苗|牙科|心理|壓力|運動|健身|睡眠|疲勞|受傷|過敏|氣喘|血壓|心臟|感染|衛生|消毒|口罩|急救|復健|體重|診所|維生素|瑜伽|休息|習慣/,'health'],
+ [/購物|零售|商店|商場|顧客|消費者|商品|產品|標籤|貨架|走道|櫃台|櫃檯|收銀|結帳|退貨|換貨|特賣|促銷|優惠|品牌|包裝|尺寸|顏色|款式|服裝|鞋|禮物|紀念品|庫存|缺貨|售罄|訂購|配送|精品店|兌換券|試穿|補貨|陳列架|衣架/,'shopping'],
+ [/市場|行銷|廣告|宣傳|銷售|推銷|客戶|調查|問卷|趨勢|競爭|市占|策略|社群|媒體|新聞|雜誌|電視|廣播|橫幅|海報|傳單|目錄|展示|展覽|發表會|贊助|公關|形象|口碑|評論|評價|評分|排名|暢銷|需求|吸引|型錄|推出|推廣|行為|信服|族群|誘因|忠誠|外展|購買|區隔|代言|獨家|偏好|訂閱|特色/,'marketing'],
+ [/生產|製造|工廠|研發|研究|開發|設計|工程|品質|檢驗|測試|實驗|樣品|原型|零件|組裝|機器|原料|材料|產量|產能|效率|缺陷|瑕疵|創新|發明|流程|操作|出貨|偵測|配方|公式|升級|基準|矯正|最佳化|返工|嚴格|科學|門檻|突破|校準|耐用|認證|模型|樣機/,'factory'],
+ [/採購|物流|供應|訂單|運送|貨運|卡車|條碼|追蹤|交貨|收貨|驗收|進口|出口|關稅|貨櫃|搬運|裝載|卸貨|運費|運輸|供應鏈|批發|經銷|代理|存貨|包裹|外包|產線|輸送帶|堆高機|起重機|吊車|堅固/,'logistics'],
+ [/人事|員工|雇主|雇員|招募|招聘|面試|錄取|辭職|退休|升遷|晉升|薪資|培訓|訓練|考核|績效|主管|經理|同事|團隊|部門|職位|職缺|申請者|候選人|履歷|經驗|技能|專業|領導|加班|休假|請假|出勤|紀律|解雇|裁員|全職|兼職|實習|雇用|班別|與會者|職涯|士氣|遠端|任期|年資|缺席|任務|彈性|準則|空缺|工作量|權限|多元|表現|試用期|職場|職責|集會|人口|普查/,'people'],
+ [/辦公|行政|文件|報告|備忘錄|信件|信封|郵寄|影印|列印|掃描|傳真|電話|日曆|預約|安排|通知|公告|表格|申請表|填寫|提交|審核|批准|歸檔|整理|辦公桌|文具|筆記本|資料夾|抽屜|識別證|名片|接待|訪客|轉接器|活頁夾|櫃子|儲存|附件|書架|夾板|檯燈|人體工學|螢光筆|門禁卡|護貝|信箱|滑鼠墊|迴紋針|碎紙|分機|隔板|郵資|投影|試算表|廢紙簍|白板|閘門|工作站|收件匣|回電/,'office'],
+ [/活動|博覽|研討會|講座|工作坊|典禮|慶典|晚會|頒獎|獎項|比賽|競賽|表演|音樂會|戲劇|電影|藝術|博物館|節慶|假日|週年|開幕|閉幕|入場|門票|票券|舞台|音響|燈光|佈置|裝飾|邀請|嘉賓|募款|慈善|婚禮|獎牌|勳章|遊行|嘉年華|拆除|參展|煙火|地毯|掛繩|致敬|紀念/,'event'],
+ [/服務|客服|協助|幫助|支援|諮詢|詢問|投訴|抱怨|問題|解決|回覆|回應|滿意|保固|禮貌|態度|等待|排隊|熱線|專線|售後|安裝|設定|教學|指導|說明|手冊|指南|更換|不便|方便|便利/,'service'],
+ [/時間|日期|期限|截止|到期|延遲|提前|準時|遲到|日程|期間|階段|開始|結束|完成|進度|計畫|小時|分鐘|季節|春季|夏季|秋季|冬季|週末|平日|早晨|下午|晚上|夜晚|延後|最終|終於|立即|頻繁|經常|每年|每季|以前|前任|目前|現行/,'time'],
+ [/天氣|氣候|雨|雪|風|雲|晴|溫度|濕度|颱風|地震|洪水|火災|災害|環境|自然|植物|動物|海洋|河流|山|森林|公園|花|樹|空氣|污染|回收|節能|環保|永續|太陽能|能源|資源|垃圾|排放|精力|放鬆/,'nature'],
+ [/教育|學習|學校|大學|學院|課程|學位|文憑|考試|測驗|成績|分數|作業|論文|教授|老師|學生|學員|圖書館|書籍|教材|字典|語言|翻譯|口譯|閱讀|寫作|聽力|文法|單字|發音/,'education'],
+ [/車輛|汽車|巴士|地鐵|捷運|腳踏車|機車|高速公路|橋|隧道|紅綠燈|路口|乘客|月台|車站|燃料|汽油|輪胎|引擎|煞車|安全帶|車道/,'car'],
+ [/重要|主要|關鍵|核心|基本|必要|必須|可能|確定|明顯|清楚|複雜|簡單|困難|容易|快速|緩慢|有效|適當|正確|錯誤|準確|精確|大約|幾乎|完全|部分|全部|相同|不同|類似|獨特|普通|特殊|一般|具體|正式|公開|私人|商業|工業|明確|肯定|全面|綜合|徹底|詳盡|一絲不苟|嚴謹|顯著|非凡|初步|預備|熟悉|常見|條件|狀況|影響|擔憂|關切|涉及|組成|取決|依靠|信任|合併|否則|分別|各自|國家|全國/,'idea'],
+ [/市長|州長|部長|會員|選民|證人|裁判|評審|引座員|管理員|清潔人員|聽眾|觀眾|群眾|倡導者|成員|人員|人物|客人|使用者|讀者|作者|編輯|記者|藝術家|音樂家|演員|歌手|選手|教練|志工|居民|公民|旅客|司機|農夫|工人|工程師|設計師|建築師|會計師|顧問|專家|學者|科學家|繼承人|零工/,'person'],
+ [/場地|地點|位置|市中心|地下室|閣樓|車庫|休息室|貴賓室|大使館|旗艦店|場所|區域|地區|地帶|郊區|鄉村|城市|城鎮|村莊|首都|碼頭|廣場|街道|巷|大道|十字路口|角落|邊緣|中心|頂部|底部|內部|外部|前方|後方|旁邊|對面|附近|遠處/,'place'],
+ [/溝通|對話|傳達|表達|陳述|聲明|宣告|宣布|告知|解釋|描述|敘述|提及|引用|回答|請求|要求|命令|指示|建議|勸告|說服|談話|聊天|回饋|意見|批評|讚美|道歉|感謝|祝賀|歡迎|告別|問候/,'talk'],
+ [/思考|考慮|認為|相信|假設|推測|預期|期待|預料|意識|知情|理解|了解|知道|記得|忘記|分析|判斷|決定|選擇|比較|對照|評估|估計|計算|測量|觀察|注意|專注|聚焦|焦點|重點|細節|因素|要素|方面|層面|概念|想法|觀點|態度|信念|信心|耐心|同理心|隱私|願景|目標|目的|意圖|動機|識別|確認|找出|暴露|揭露/,'think'],
+ [/達成|實現|履行|滿足|成功|成就|努力|嘗試|致力|承諾|保證|確保|勝任|能力|能幹|熟練|才華|優勢|好處|利益|價值|水準|程度|範圍|規模|數量|總數|比例|比率|百分比|平均|總計|合計|整體|多數|少數|額外|附加|替代|選項|方案|方法|方式|途徑|手段|工具|設備|儀器|器具|用品|物品|物件|物質|成分|元素|碳|磚|金屬|塑膠|玻璃|木材|布料|紙張/,'target'],
+ [/副本|複製|記錄|紀錄|名單|清單|小冊子|說明書|摘要|大綱|草稿|原稿|稿件|文章|雜誌|報紙|訊息|簡訊|海報|傳單|標籤|貼紙|記號|符號|標誌|圖表|圖形|圖片|照片|影像|影片|錄音|錄影/,'doc'],
+ [/漏|洩漏|損壞|破損|裂|斷|中斷|停電|斷線|危險|危害|風險|威脅|警告|警報|緊急|事故|意外|傷害|傷口/,'warning'],
+ [/分配|分派|指派|委派|派遣|發送|轉寄|轉交|寄送|交付|呈交|提供|供應|給予|贈送|捐款|捐贈|貢獻|促成|合作|結盟|聯盟|夥伴|組織|機構|單位|局|處|委員會|協會|學會|基金會|公司|企業|集團|商譽|善意|信譽|名聲/,'give'],
+ [/放棄|免除|否決|無罪|裁決|判決|驅逐|勒令|遵守|配合|符合|適應|調整|改變|轉變|轉換|取代|交換|互換|退還|歸還|償還|補償|彌補|修復|修理|維護|保養|保護|保存|節約|節省|浪費|消耗|使用|利用|應用|實施|執行|實行|進行|處理|應對|面對|克服|避免|預防|防止|阻止|禁止|允許|批准|接受|拒絕|反對|抗議|申訴/,'change'],
+ [/大批|散裝|大量|眾多|許多|很多|很少|少數|足夠|充足|不足|過剩|多餘|次要|首要|根本|本質|特徵|特性|性質|屬性|特點|優點|缺點|長處|短處|強項|弱項|機會|挑戰|議題|主題|話題|內容|資訊|消息|事實|真相|證據|證明|跡象|徵兆|信號|指示|標示|標記/,'list'],
+ [/因為|由於|因此|所以|然而|但是|雖然|儘管|如果|除非|為了|以便|根據|依照|關於|對於|除了|包括|例如|特別是|尤其|此外|另外|同時|首先|其次|最後|總之|事實上|實際上|顯然|無論|只要|一旦|自從|直到|代替|而不是|之前|負責|相反|掌控|控制|有關|回報|尋找|萬一|不論|不管/,'link']];
+const SCENE_RULES_EN=[
+ [/\b(clause|contract|agreement|terms|signature|sign|legal|court|lawyer|policy|regulation|permit|license)\b/,'contract'],
+ [/\b(meeting|committee|board|agenda|discuss|negotiat|presentation|conference|session|vote)\b/,'meeting'],
+ [/\b(price|cost|budget|payment|invoice|salary|profit|revenue|sales|discount|refund|bank|loan|tax|fee|charge|expense|financial|account)\b/,'money'],
+ [/\b(flight|airport|hotel|travel|trip|ticket|train|bus|passenger|baggage|tour|journey|voyage)\b/,'travel'],
+ [/\b(computer|software|website|online|email|internet|system|data|file|screen|printer|device|password|download|app)\b/,'tech'],
+ [/\b(office|desk|document|report|form|file|folder|printer|paper|letter|mail|schedule|calendar)\b/,'office'],
+ [/\b(customer|client|service|support|complaint|help|request|inquiry)\b/,'service'],
+ [/\b(product|store|shop|retail|market|brand|advertis|promotion|campaign|consumer|purchase|order)\b/,'marketing'],
+ [/\b(factory|machine|equipment|production|manufactur|quality|inspection|engineer|design|test|sample|material)\b/,'factory'],
+ [/\b(delivery|shipment|warehouse|package|supplier|inventory|stock|shelf|shelves|truck|shipping)\b/,'logistics'],
+ [/\b(employee|staff|manager|team|hire|training|interview|candidate|department|workplace|career)\b/,'people'],
+ [/\b(building|room|floor|apartment|house|office space|rent|lease|construction|renovation|entrance|facility)\b/,'building'],
+ [/\b(food|restaurant|menu|coffee|meal|lunch|dinner|breakfast|chef|kitchen|taste|soup|bread)\b/,'food'],
+ [/\b(health|hospital|doctor|nurse|patient|medical|medicine|clinic|exercise|pain|treatment)\b/,'health'],
+ [/\b(event|festival|ceremony|concert|exhibition|award|celebrat|wedding|parade|fireworks)\b/,'event'],
+ [/\b(weather|rain|snow|environment|energy|park|tree|river|ocean|nature|recycle)\b/,'nature'],
+ [/\b(school|student|course|class|exam|study|learn|teacher|university|training)\b/,'education'],
+ [/\b(car|road|drive|parking|vehicle|traffic|station|commute)\b/,'car'],
+ [/\b(deadline|schedule|time|date|delay|postpone|early|late|annual|quarterly|morning|evening)\b/,'time'],
+ [/\b(question|answer|explain|describe|announce|inform|notice|message|talk|speak|discuss)\b/,'talk'],
+ [/\b(check|review|inspect|examine|verify|confirm|identify|search|find|research|analyze)\b/,'think']];
+const THEME_SCENE=['idea','link','office','people','money','building','travel','marketing','factory','logistics','tech','service','contract','meeting','law','food','health','event','shopping'];
+function wordScene(w,vi){
+  const key=String(w.word||'').toLowerCase();
+  if(WORD_SCENE[key])return WORD_SCENE[key];
+  const zh=w.zh||'';
+  for(const [re,s] of SCENE_RULES)if(re.test(zh))return s;
+  const en=((w.example||'')+' '+key).toLowerCase();
+  for(const [re,s] of SCENE_RULES_EN)if(re.test(en))return s;
+  return THEME_SCENE[vi>=0?vi%THEME_SCENE.length:0]||'idea';
 }
-/* 每字一圖（issue #10/#11）：乾淨素底，只留單字主圖示。
-   不使用網路圖片或外部素材，避免侵權；inline 生成不增加檔案體積。 */
-const SCENE_PROPS={'💰':['🧾','🏦','📈','🪙'],'🤝':['📋','🗓️','💬','✍️'],'⚖️':['📜','🏛️','🔏','📑'],
-'💻':['🖱️','⌨️','📱','🔌'],'✈️':['🧳','🎫','🗺️','🏨'],'🏢':['🔑','🛋️','🌆','🚪'],'🍽️':['☕','🥗','🍰','🧑‍🍳'],
-'🏥':['💊','🩺','🌡️','🧴'],'🛍️':['🏷️','🧺','👕','🎁'],'📣':['📊','📰','🎯','📱'],'🏭':['⚙️','🔩','📦','🧪'],
-'🚚':['📦','🏷️','🛣️','🏭'],'👥':['💼','📄','🎓','🏢'],'🗂️':['📎','🖨️','☎️','📅'],'🎪':['🎟️','🎤','🏆','🎈'],
-'🛎️':['☎️','💬','⭐','📋'],'🕐':['📅','⏰','🌅','🌙'],'🌿':['☀️','🌧️','🌳','♻️'],'🎓':['📚','✏️','🏫','📖'],
-'🚗':['🛣️','🚦','⛽','🅿️'],'📈':['📊','🎯','🔼','🔽'],'💡':['❗','🔍','⭐','🧩'],'👤':['💬','👥','📍','⭐'],
-'📍':['🗺️','🧭','🏙️','🚏'],'💬':['📢','✉️','📝','👂'],'🧠':['💡','🎯','📝','🔍'],'🎯':['🏆','📈','✅','🛠️'],
-'📄':['🗂️','✏️','📎','🖨️'],'⚠️':['🚨','🛑','🔧','📞'],'🤲':['📦','✉️','🤝','🎁'],'🔄':['↩️','🔧','✅','📋'],
-'📌':['📊','🏷️','🔖','📋'],'🔗':['➡️','📌','💬','📝'],'⭐':['📚','🎯','💡','🏆'],'🔗2':['➡️']};
+function wordIcon(w,vi){return wordScene(w,vi);}
 function wordSeed(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
+/* 原創向量道具（100×100 座標盒），c=主色 a=輔色 */
+const ART={
+ doc:(c,a)=>`<rect x="22" y="8" width="56" height="84" rx="6" fill="#fff" stroke="${c}" stroke-width="5"/><path d="M62 8v16h16" fill="${a}"/><path d="M34 40h32M34 54h32M34 68h20" stroke="${c}" stroke-width="5" stroke-linecap="round"/>`,
+ person:(c,a)=>`<circle cx="50" cy="30" r="17" fill="${a}"/><path d="M18 92c3-24 16-34 32-34s29 10 32 34z" fill="${c}"/>`,
+ bubbleQ:(c,a)=>`<path d="M14 16h72a8 8 0 018 8v38a8 8 0 01-8 8H44l-16 16V70H14a8 8 0 01-8-8V24a8 8 0 018-8z" fill="#fff" stroke="${c}" stroke-width="5"/><text x="50" y="58" font-size="42" font-weight="800" fill="${c}" text-anchor="middle">?</text>`,
+ bubbleBang:(c,a)=>`<path d="M14 16h72a8 8 0 018 8v38a8 8 0 01-8 8H56l-16 16V70H14a8 8 0 01-8-8V24a8 8 0 018-8z" fill="${a}"/><text x="50" y="58" font-size="42" font-weight="800" fill="#fff" text-anchor="middle">!</text>`,
+ coin:(c,a)=>`<circle cx="50" cy="50" r="38" fill="${a}" stroke="${c}" stroke-width="6"/><text x="50" y="66" font-size="44" font-weight="800" fill="${c}" text-anchor="middle">$</text>`,
+ chart:(c,a)=>`<path d="M14 86h74M14 86V14" stroke="${c}" stroke-width="6" stroke-linecap="round"/><path d="M22 70l20-18 16 10 24-30" fill="none" stroke="${a}" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M70 30h14v14" fill="none" stroke="${a}" stroke-width="7" stroke-linecap="round"/>`,
+ chartDown:(c,a)=>`<path d="M14 86h74M14 86V14" stroke="${c}" stroke-width="6" stroke-linecap="round"/><path d="M22 28l20 18 16-8 24 30" fill="none" stroke="${a}" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M70 56h14v14" fill="none" stroke="${a}" stroke-width="7" stroke-linecap="round" transform="rotate(90 77 63)"/>`,
+ building:(c,a)=>`<rect x="24" y="14" width="52" height="78" rx="4" fill="${c}"/><path d="M36 28h10M54 28h10M36 44h10M54 44h10M36 60h10M54 60h10" stroke="#fff" stroke-width="6" stroke-linecap="round"/><path d="M44 92V76h12v16" fill="${a}"/>`,
+ plane:(c,a)=>`<path d="M8 62L92 18l-22 58-18-20-24 14 6-22z" fill="${c}"/><path d="M52 56L92 18" stroke="${a}" stroke-width="5"/>`,
+ truck:(c,a)=>`<rect x="6" y="26" width="52" height="40" rx="4" fill="${c}"/><path d="M58 40h20l14 14v12H58z" fill="${a}"/><circle cx="26" cy="74" r="10" fill="#334155"/><circle cx="74" cy="74" r="10" fill="#334155"/>`,
+ box:(c,a)=>`<path d="M50 10l38 18v44L50 90 12 72V28z" fill="${a}"/><path d="M12 28l38 18 38-18M50 46v44" fill="none" stroke="${c}" stroke-width="5"/>`,
+ phone:(c,a)=>`<rect x="30" y="6" width="40" height="88" rx="9" fill="${c}"/><rect x="37" y="18" width="26" height="52" rx="3" fill="#fff"/><circle cx="50" cy="82" r="5" fill="${a}"/>`,
+ calendar:(c,a)=>`<rect x="12" y="16" width="76" height="72" rx="8" fill="#fff" stroke="${c}" stroke-width="5"/><path d="M12 38h76" stroke="${c}" stroke-width="5"/><path d="M30 8v16M70 8v16" stroke="${a}" stroke-width="7" stroke-linecap="round"/><circle cx="34" cy="56" r="5" fill="${a}"/><circle cx="52" cy="56" r="5" fill="${c}"/><circle cx="68" cy="72" r="5" fill="${a}"/>`,
+ clock:(c,a)=>`<circle cx="50" cy="52" r="40" fill="#fff" stroke="${c}" stroke-width="6"/><path d="M50 52V30M50 52l16 10" stroke="${a}" stroke-width="7" stroke-linecap="round"/>`,
+ scale:(c,a)=>`<path d="M50 12v64M26 88h48" stroke="${c}" stroke-width="6" stroke-linecap="round"/><path d="M16 26h68" stroke="${c}" stroke-width="6" stroke-linecap="round"/><path d="M16 26l-10 22h20zM84 26l-10 22h20z" fill="${a}"/><circle cx="50" cy="14" r="7" fill="${a}"/>`,
+ gear:(c,a)=>`<g fill="${c}">${[0,45,90,135,180,225,270,315].map(d=>`<rect x="44" y="4" width="12" height="20" rx="3" transform="rotate(${d} 50 50)"/>`).join('')}</g><circle cx="50" cy="50" r="30" fill="${c}"/><circle cx="50" cy="50" r="14" fill="${a}"/>`,
+ cross:(c,a)=>`<rect x="14" y="14" width="72" height="72" rx="16" fill="#fff" stroke="${c}" stroke-width="5"/><path d="M42 28h16v14h14v16H58v14H42V58H28V42h14z" fill="${a}"/>`,
+ cloche:(c,a)=>`<path d="M12 70a38 34 0 0176 0z" fill="${c}"/><circle cx="50" cy="30" r="7" fill="${a}"/><path d="M6 82h88" stroke="${a}" stroke-width="7" stroke-linecap="round"/>`,
+ bag:(c,a)=>`<path d="M20 34h60l6 58H14z" fill="${c}"/><path d="M36 34a14 14 0 0128 0" fill="none" stroke="${a}" stroke-width="7"/>`,
+ megaphone:(c,a)=>`<path d="M14 42v18h14l44 22V20L28 42z" fill="${c}"/><path d="M28 60l6 26h14l-8-24" fill="${a}"/><path d="M82 34a22 22 0 010 34" fill="none" stroke="${a}" stroke-width="6" stroke-linecap="round"/>`,
+ leaf:(c,a)=>`<path d="M84 14C44 18 18 40 16 82c42-2 64-28 68-68z" fill="${c}"/><path d="M22 78C38 54 58 36 80 20" fill="none" stroke="${a}" stroke-width="5" stroke-linecap="round"/>`,
+ book:(c,a)=>`<path d="M50 24C38 14 22 12 12 16v66c10-4 26-2 38 8 12-10 28-12 38-8V16c-10-4-26-2-38 8z" fill="${c}"/><path d="M50 24v66" stroke="${a}" stroke-width="5"/>`,
+ car:(c,a)=>`<path d="M14 62l10-26a8 8 0 018-5h36a8 8 0 018 5l10 26v18H74v-8H26v8H14z" fill="${c}"/><path d="M30 40h40l6 16H24z" fill="#fff"/><circle cx="30" cy="80" r="9" fill="#334155"/><circle cx="72" cy="80" r="9" fill="#334155"/>`,
+ house:(c,a)=>`<path d="M50 10l40 34H76v46H24V44H10z" fill="${c}"/><path d="M42 90V62h16v28" fill="${a}"/>`,
+ shield:(c,a)=>`<path d="M50 6l34 12v28c0 24-14 40-34 48C30 86 16 70 16 46V18z" fill="${c}"/><path d="M34 50l11 11 22-24" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>`,
+ target:(c,a)=>`<circle cx="50" cy="50" r="40" fill="${c}"/><circle cx="50" cy="50" r="27" fill="#fff"/><circle cx="50" cy="50" r="14" fill="${a}"/>`,
+ bulb:(c,a)=>`<circle cx="50" cy="42" r="30" fill="${a}"/><path d="M38 68h24M40 80h20" stroke="${c}" stroke-width="7" stroke-linecap="round"/><path d="M50 2v8M14 16l6 6M86 16l-6 6" stroke="${c}" stroke-width="6" stroke-linecap="round"/>`,
+ magnifier:(c,a)=>`<circle cx="42" cy="42" r="30" fill="rgba(255,255,255,.65)" stroke="${c}" stroke-width="8"/><path d="M64 64l24 24" stroke="${a}" stroke-width="11" stroke-linecap="round"/>`,
+ key:(c,a)=>`<circle cx="34" cy="50" r="22" fill="none" stroke="${c}" stroke-width="9"/><path d="M52 50h40M78 50v16M92 50v12" stroke="${a}" stroke-width="9" stroke-linecap="round"/>`,
+ ticket:(c,a)=>`<path d="M8 30h84v16a10 10 0 000 20v16H8V66a10 10 0 000-20z" fill="${a}" stroke="${c}" stroke-width="4"/><path d="M66 34v32" stroke="${c}" stroke-width="4" stroke-dasharray="5 6"/>`,
+ shirt:(c,a)=>`<path d="M36 14l-24 14 10 18 10-5v48h36V41l10 5 10-18-24-14a14 14 0 01-28 0z" fill="${c}"/><path d="M36 14a14 14 0 0028 0" fill="${a}"/>`,
+ window:(c,a)=>`<rect x="16" y="10" width="68" height="80" rx="4" fill="#e0f2fe" stroke="${c}" stroke-width="5"/><path d="M16 26h68M16 42h68M16 58h68M16 74h68" stroke="${a}" stroke-width="6"/>`,
+ medal:(c,a)=>`<path d="M36 6h12l4 34H40zM64 6H52l-4 34h12z" fill="${c}"/><circle cx="50" cy="66" r="26" fill="${a}" stroke="${c}" stroke-width="5"/><path d="M50 52l4 9 10 1-7 7 2 10-9-5-9 5 2-10-7-7 10-1z" fill="#fff"/>`,
+ mail:(c,a)=>`<rect x="8" y="22" width="84" height="56" rx="7" fill="#fff" stroke="${c}" stroke-width="5"/><path d="M12 28l38 28 38-28" fill="none" stroke="${a}" stroke-width="6" stroke-linejoin="round"/>`,
+ bell:(c,a)=>`<path d="M50 12a30 30 0 0130 30c0 20 6 26 12 32H8c6-6 12-12 12-32a30 30 0 0130-30z" fill="${a}"/><circle cx="50" cy="84" r="8" fill="${c}"/>`,
+ flag:(c,a)=>`<path d="M24 92V8" stroke="${c}" stroke-width="7" stroke-linecap="round"/><path d="M24 12h54l-12 16 12 16H24z" fill="${a}"/>`,
+ pin:(c,a)=>`<path d="M50 94S18 62 18 38a32 32 0 0164 0c0 24-32 56-32 56z" fill="${c}"/><circle cx="50" cy="38" r="13" fill="#fff"/>`,
+ wrench:(c,a)=>`<path d="M64 8a24 24 0 00-22 34L14 70a12 12 0 1018 18l28-28a24 24 0 0034-22l-18 18-14-4-4-14z" fill="${c}"/>`,
+ flask:(c,a)=>`<path d="M40 8h20M46 8v30L24 78a8 8 0 007 12h38a8 8 0 007-12L54 38V8" fill="none" stroke="${c}" stroke-width="6" stroke-linejoin="round"/><path d="M34 62h32l8 16H26z" fill="${a}"/>`,
+ heart:(c,a)=>`<path d="M50 88S12 62 12 34a20 20 0 0138-8 20 20 0 0138 8c0 28-38 54-38 54z" fill="${a}"/>`,
+ lock:(c,a)=>`<rect x="18" y="42" width="64" height="48" rx="8" fill="${c}"/><path d="M32 42V30a18 18 0 0136 0v12" fill="none" stroke="${a}" stroke-width="8"/><circle cx="50" cy="64" r="8" fill="#fff"/>`,
+ globe:(c,a)=>`<circle cx="50" cy="50" r="40" fill="${a}"/><path d="M10 50h80M50 10c14 12 14 68 0 80M50 10c-14 12-14 68 0 80" fill="none" stroke="${c}" stroke-width="4"/>`,
+ chair:(c,a)=>`<path d="M30 8v44M30 52h42v38M30 70h42" fill="none" stroke="${c}" stroke-width="9" stroke-linecap="round"/><rect x="24" y="46" width="54" height="12" rx="5" fill="${a}"/>`,
+ shelf:(c,a)=>`<path d="M14 24h72M14 56h72M14 88h72" stroke="${c}" stroke-width="7" stroke-linecap="round"/><rect x="24" y="32" width="14" height="22" fill="${a}"/><rect x="46" y="64" width="18" height="22" fill="${a}"/><rect x="66" y="34" width="12" height="20" fill="${c}"/>`,
+ lamp:(c,a)=>`<path d="M50 12l26 34H24z" fill="${a}"/><path d="M50 46v34M32 88h36" stroke="${c}" stroke-width="7" stroke-linecap="round"/>`,
+ link:(c,a)=>`<path d="M42 58a18 18 0 0026 0l14-14a18 18 0 10-26-26l-7 7" fill="none" stroke="${c}" stroke-width="9" stroke-linecap="round"/><path d="M58 42a18 18 0 00-26 0L18 56a18 18 0 1026 26l7-7" fill="none" stroke="${a}" stroke-width="9" stroke-linecap="round"/>`,
+ check:(c,a)=>`<circle cx="50" cy="50" r="40" fill="${c}"/><path d="M32 52l12 12 24-28" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>`,
+ arrows:(c,a)=>`<path d="M18 34h52M56 20l14 14-14 14" fill="none" stroke="${c}" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><path d="M82 70H30M44 56L30 70l14 14" fill="none" stroke="${a}" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>`,
+ forklift:(c,a)=>`<path d="M70 8v70M70 78h24" stroke="${c}" stroke-width="7" stroke-linecap="round"/><rect x="66" y="52" width="28" height="24" fill="${a}"/><path d="M12 78V44h30l8 18h20v16z" fill="${c}"/><circle cx="28" cy="84" r="9" fill="#334155"/><circle cx="60" cy="84" r="9" fill="#334155"/>`,
+ crane:(c,a)=>`<path d="M22 92V14h66M22 30l34-16M78 14v26" stroke="${c}" stroke-width="7" fill="none" stroke-linecap="round"/><rect x="62" y="40" width="32" height="20" fill="${a}"/><path d="M8 92h84" stroke="${a}" stroke-width="6" stroke-linecap="round"/>`,
+ yoga:(c,a)=>`<circle cx="50" cy="22" r="12" fill="${a}"/><path d="M50 36v24M50 44L26 30M50 44l24-14M50 60L28 84M50 60l22 24" stroke="${c}" stroke-width="8" stroke-linecap="round" fill="none"/>`,
+ rings:(c,a)=>`<circle cx="38" cy="58" r="24" fill="none" stroke="${a}" stroke-width="8"/><circle cx="62" cy="58" r="24" fill="none" stroke="${c}" stroke-width="8"/><path d="M50 10l10 14H40z" fill="${a}"/>`,
+ cursor:(c,a)=>`<path d="M30 8l44 44-26 4 14 28-14 6-13-27-18 16z" fill="${c}" stroke="#fff" stroke-width="4" stroke-linejoin="round"/>`,
+ list:(c,a)=>`<rect x="18" y="8" width="64" height="84" rx="7" fill="#fff" stroke="${c}" stroke-width="5"/><path d="M32 30l5 5 9-10M32 54l5 5 9-10M32 78l5 5 9-10" fill="none" stroke="${a}" stroke-width="5" stroke-linecap="round"/><path d="M54 30h16M54 54h16M54 78h16" stroke="${c}" stroke-width="5" stroke-linecap="round"/>`
+};
+/* 場景：[底色1,底色2,主色,輔色,[[道具,x,y,縮放]...],徽章] */
+const SCENES={
+ unclear:['#eef2ff','#e0e7ff','#4f46e5','#f59e0b',[['doc',112,16,1.12],['bubbleQ',206,14,.92],['bubbleBang',34,26,.8]],'?'],
+ dispute:['#fff1f2','#ffe4e6','#e11d48','#fb923c',[['person',52,34,1],['person',196,34,1],['bubbleBang',124,6,.78]],'!'],
+ money:['#ecfdf5','#d1fae5','#059669','#fbbf24',[['coin',66,18,1.18],['chart',188,34,.92]],'$'],
+ chartUp:['#ecfdf5','#d1fae5','#059669','#34d399',[['chart',104,16,1.18],['coin',222,58,.62]],'↗'],
+ chartDown:['#fff7ed','#ffedd5','#ea580c','#f87171',[['chartDown',104,16,1.18],['coin',222,58,.62]],'↘'],
+ meeting:['#eff6ff','#dbeafe','#2563eb','#f59e0b',[['person',40,38,.95],['person',196,38,.95],['doc',118,8,.92]],''],
+ contract:['#f5f3ff','#ede9fe','#7c3aed','#f59e0b',[['doc',104,12,1.18],['key',214,56,.68]],'✓'],
+ law:['#f8fafc','#e2e8f0','#334155','#b45309',[['scale',104,12,1.18],['building',224,60,.55]],''],
+ tech:['#eef2ff','#e0e7ff','#4f46e5','#06b6d4',[['phone',118,10,1.12],['gear',216,58,.66],['cursor',40,52,.62]],''],
+ travel:['#ecfeff','#cffafe','#0891b2','#f59e0b',[['plane',96,20,1.22],['pin',232,66,.55]],''],
+ building:['#eff6ff','#dbeafe','#0284c7','#f59e0b',[['building',104,10,1.2],['house',222,62,.6]],''],
+ food:['#fffbeb','#fef3c7','#d97706','#ef4444',[['cloche',104,22,1.18],['heart',230,20,.55]],''],
+ health:['#ecfdf5','#d1fae5','#059669','#f472b6',[['cross',104,14,1.18],['heart',226,62,.6]],'+'],
+ shopping:['#fdf2f8','#fce7f3','#db2777','#f59e0b',[['bag',108,14,1.18],['ticket',218,62,.68]],'%'],
+ marketing:['#fff1f2','#ffe4e6','#e11d48','#f59e0b',[['megaphone',96,18,1.18],['chart',222,58,.62]],'!'],
+ factory:['#f8fafc','#e2e8f0','#475569','#f97316',[['gear',104,14,1.18],['wrench',220,58,.66]],''],
+ logistics:['#fffbeb','#fef3c7','#d97706','#2563eb',[['truck',92,24,1.22],['box',228,62,.6]],''],
+ people:['#fff7ed','#ffedd5','#ea580c','#2563eb',[['person',48,32,1.02],['person',124,22,1.1],['person',200,32,1.02]],''],
+ people2:['#fff7ed','#ffedd5','#ea580c','#0ea5e9',[['person',104,20,1.18],['doc',216,52,.66]],'✓'],
+ office:['#f0fdf4','#dcfce7','#16a34a','#2563eb',[['doc',104,12,1.16],['lamp',222,48,.72],['chair',36,58,.66]],''],
+ event:['#fdf4ff','#fae8ff','#c026d3','#f59e0b',[['flag',116,10,1.16],['medal',222,54,.68]],''],
+ service:['#fdf2f8','#fce7f3','#db2777','#0ea5e9',[['person',96,22,1.12],['bell',218,48,.72]],''],
+ time:['#eff6ff','#dbeafe','#2563eb','#f59e0b',[['clock',104,14,1.18],['calendar',220,54,.68]],''],
+ nature:['#f0fdf4','#dcfce7','#16a34a','#84cc16',[['leaf',104,14,1.18],['globe',222,58,.64]],''],
+ education:['#eff6ff','#dbeafe','#2563eb','#f59e0b',[['book',104,18,1.18],['bulb',228,18,.62]],''],
+ car:['#f8fafc','#e2e8f0','#334155','#f59e0b',[['car',96,26,1.24],['pin',234,16,.52]],''],
+ idea:['#fffbeb','#fef3c7','#d97706','#2563eb',[['bulb',112,12,1.18],['magnifier',214,54,.7]],'!'],
+ person:['#eff6ff','#dbeafe','#2563eb','#f59e0b',[['person',110,16,1.18],['bubbleQ',222,20,.62]],''],
+ place:['#ecfeff','#cffafe','#0891b2','#ef4444',[['pin',116,10,1.18],['building',222,58,.6]],''],
+ talk:['#eff6ff','#dbeafe','#2563eb','#f472b6',[['bubbleQ',96,16,1.12],['person',222,52,.68]],''],
+ think:['#f5f3ff','#ede9fe','#7c3aed','#f59e0b',[['magnifier',104,16,1.18],['bulb',228,16,.6]],'?'],
+ target:['#fff1f2','#ffe4e6','#e11d48','#f59e0b',[['target',104,14,1.18],['chart',224,60,.6]],'✓'],
+ doc:['#f8fafc','#e2e8f0','#475569','#2563eb',[['doc',104,12,1.18],['list',220,50,.7]],''],
+ warning:['#fff7ed','#ffedd5','#ea580c','#dc2626',[['bubbleBang',110,14,1.14],['wrench',222,58,.64]],'!'],
+ give:['#f0fdf4','#dcfce7','#16a34a','#f59e0b',[['box',104,18,1.16],['heart',228,18,.58]],''],
+ change:['#eff6ff','#dbeafe','#2563eb','#f97316',[['arrows',104,20,1.18],['gear',228,62,.58]],''],
+ list:['#f8fafc','#e2e8f0','#475569','#16a34a',[['list',104,12,1.18],['check',226,58,.62]],'✓'],
+ link:['#eef2ff','#e0e7ff','#4f46e5','#06b6d4',[['link',104,18,1.18],['doc',228,60,.58]],''],
+ clothes:['#fdf2f8','#fce7f3','#db2777','#0ea5e9',[['shirt',104,14,1.18],['window',224,52,.66]],''],
+ ticket:['#fffbeb','#fef3c7','#d97706','#2563eb',[['ticket',96,30,1.24],['plane',232,14,.58]],''],
+ wedding:['#fdf2f8','#fce7f3','#db2777','#f59e0b',[['rings',104,18,1.18],['heart',230,16,.58]],''],
+ map:['#ecfeff','#cffafe','#0891b2','#f59e0b',[['globe',104,14,1.18],['pin',230,54,.62]],''],
+ mail:['#eff6ff','#dbeafe','#2563eb','#f59e0b',[['mail',96,26,1.2],['phone',228,48,.66]],''],
+ prototype:['#f5f3ff','#ede9fe','#7c3aed','#06b6d4',[['flask',104,14,1.18],['gear',224,58,.64]],''],
+ forklift:['#fffbeb','#fef3c7','#d97706','#475569',[['forklift',92,18,1.22],['box',234,18,.56]],''],
+ cursor:['#eef2ff','#e0e7ff','#4f46e5','#06b6d4',[['phone',118,10,1.12],['cursor',196,44,.86]],''],
+ yoga:['#f0fdf4','#dcfce7','#16a34a','#f59e0b',[['yoga',104,14,1.18],['leaf',228,58,.6]],''],
+ crane:['#fff7ed','#ffedd5','#ea580c','#475569',[['crane',96,14,1.2]],'']
+};
 function wordArt(w,vi,cls){
-  const icon=wordIcon(w,vi);
-  return `<svg class="word-art ${cls||''}" viewBox="0 0 320 140" role="img" aria-label="${esc(w.word)} 單字圖" xmlns="http://www.w3.org/2000/svg"><text x="160" y="98" font-size="84" text-anchor="middle">${icon}</text></svg>`;
+  const scene=wordScene(w,vi),s=SCENES[scene]||SCENES.idea,seed=wordSeed(String(w.word||''));
+  const id='wa'+seed.toString(36);
+  const items=s[4].map(([k,x,y,sc])=>`<g transform="translate(${x} ${y}) scale(${sc})">${(ART[k]||ART.bulb)(s[2],s[3])}</g>`).join('');
+  const badge=s[5]?`<circle cx="292" cy="26" r="17" fill="${s[3]}"/><text x="292" y="33" font-size="19" font-weight="800" fill="#fff" text-anchor="middle">${s[5]}</text>`:'';
+  return `<svg class="word-art ${cls||''}" viewBox="0 0 320 140" role="img" aria-label="${esc(w.word)} 情境圖" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${s[0]}"/><stop offset="1" stop-color="${s[1]}"/></linearGradient></defs><rect width="320" height="140" rx="14" fill="url(#${id})"/><circle cx="42" cy="30" r="16" fill="rgba(255,255,255,.55)"/><circle cx="282" cy="104" r="22" fill="rgba(255,255,255,.4)"/><ellipse cx="160" cy="126" rx="118" ry="10" fill="rgba(15,23,42,.10)"/>${items}${badge}</svg>`;
 }
-
 
 function renderVocab() {
   const s = store.get('srs', {});
@@ -958,7 +1121,7 @@ function renderFlash() {
       </div>
       <div class="flash-face flash-back">
         ${levelCorner(w.level)}
-        <div class="word-icon" aria-hidden="true">${srs.kind==='vocab'?wordIcon(w,w.vi):'🔗'}</div>
+        ${srs.kind==='vocab'?`<div class="flash-art flash-art-back">${wordArt(w,w.vi)}</div>`:''}
         <div class="zh">${esc(w.zh)}</div>
         ${w.example?`<div class="example"><span class="example-label">例句</span>${esc(w.example)}</div>${sentenceZhOf(w.example)?`<div class="example sentence-zh"><span class="example-label">翻譯</span>${esc(sentenceZhOf(w.example))}</div>`:''}`:''}
         <div class="flash-actions"><button class="speak-btn" onclick="event.stopPropagation();speak(srs.queue[srs.idx].word)">🔊 單字發音</button>${w.example ? `<button class="speak-btn" onclick="event.stopPropagation();speak(srs.queue[srs.idx].example)">🔊 朗讀例句</button>` : ''}</div>
@@ -2302,7 +2465,7 @@ views.shadowing = renderShadowing;
 
 window.__studyTest = { normalizeDictation, dictationDiff, dictDiffHtml, computeStreak, csvCell, ankiCsv, localDateKey, parseCustomSentences, sanitizeCustomSentences, speechScore };
 /* ===== 階段 #23：生字本獨立頁 / 持久化修復 / 全選項發音翻譯 ===== */
-const APP_VERSION = 'v2026.12.24-31';
+const APP_VERSION = 'v2026.12.24-32';
 const SAVE_FAIL_MSG = '無法儲存到生字本：瀏覽器未開放本機儲存或空間已滿（例如無痕模式），請關閉無痕模式或清理空間後再試。';
 /* 補充詞彙表：只收本站題庫實際出現、詞庫/片語庫未命中的選項詞形。
    錯誤形式/錯誤搭配干擾項明確標示，不當正確單字教、不給加入生字本。 */
