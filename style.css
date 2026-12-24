@@ -421,5 +421,4 @@ a.brand:focus-visible{outline:3px solid var(--primary);outline-offset:2px}
 .brand-mark{width:52px;height:52px;background:none;box-shadow:none;border-radius:14px;overflow:hidden;flex:none}
 .brand-mark svg{display:block;width:100%;height:100%}
 .brand-name .brand-accent{color:#2563eb}
-.nav button.nav-home{padding:10px 30px;font-size:17px;font-weight:800;min-width:118px}
-@media(max-width:640px){.brand-mark{width:46px;height:46px}.nav button.nav-home{padding:10px 24px;min-width:104px}}
+@media(max-width:640px){.brand-mark{width:46px;height:46px}}
