@@ -481,8 +481,8 @@ function renderHome() {
         <div><b>3 週檢核升階</b><span>看正確率升階</span></div>
       </div>
     </div>
-    <div class="home-hero-right" id="homeToday"></div>
   </section>
+  <div class="home-row"><div id="homeStrip"></div><div id="homeToday"></div></div>
   <div class="home-planbar">
     <button onclick="go('plan')"><b>A 300–500</b><span>打底：單字文法</span></button>
     <button onclick="go('plan')"><b>B 500–700</b><span>提速：聽讀模擬</span></button>
@@ -2400,7 +2400,7 @@ views.stats = renderStats;
     const log = store.get('activityLog', {});
     const streak = computeStreak(log, localDateKey());
     const todayTotal = (log[localDateKey()] || {}).total || 0;
-    (document.getElementById('homeToday')||main).insertAdjacentHTML('afterbegin', `
+    (document.getElementById('homeStrip')||document.getElementById('homeToday')||main).insertAdjacentHTML('afterbegin', `
       <div class="card home-strip">
         <div class="home-strip-main"><b>🔥 連續學習 ${streak} 天</b><span class="muted"> · 今日已練習 ${todayTotal} 次</span></div>
         <div class="btn-row" style="margin-top:0">
@@ -2687,7 +2687,7 @@ views.shadowing = renderShadowing;
 
 window.__studyTest = { normalizeDictation, dictationDiff, dictDiffHtml, computeStreak, csvCell, ankiCsv, localDateKey, parseCustomSentences, sanitizeCustomSentences, speechScore };
 /* ===== 階段 #23：生字本獨立頁 / 持久化修復 / 全選項發音翻譯 ===== */
-const APP_VERSION = 'v2026.12.24-41';
+const APP_VERSION = 'v2026.12.24-42';
 const SAVE_FAIL_MSG = '無法儲存到生字本：瀏覽器未開放本機儲存或空間已滿（例如無痕模式），請關閉無痕模式或清理空間後再試。';
 /* 補充詞彙表：只收本站題庫實際出現、詞庫/片語庫未命中的選項詞形。
    錯誤形式/錯誤搭配干擾項明確標示，不當正確單字教、不給加入生字本。 */

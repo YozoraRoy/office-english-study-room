@@ -471,8 +471,8 @@ html[data-theme="dark"]{--word-speak-bg:#172f52;--word-speak:#93c5fd;--word-spea
 @media(max-width:560px){.compare-row{grid-template-columns:1fr}.modal-box{padding:14px}}
 
 /* 首頁 B 左右分欄 v37 */
-.home-hero{display:grid;grid-template-columns:1.05fr .95fr;gap:16px;align-items:stretch;margin-bottom:14px}
-.home-hero-left{display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:24px}
+.home-hero{display:block;margin-bottom:16px}.home-row{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start;margin-bottom:14px}.home-row .card{margin-bottom:0;height:100%}
+.home-hero-left{display:flex;flex-direction:column;align-items:center;text-align:center;max-width:880px;margin:0 auto;background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:28px}.home-hero-left .muted{max-width:640px}.home-hero-left .btn-row{justify-content:center}.home-expect{width:100%}.home-chips{justify-content:center}.home-steps{width:100%;text-align:left}
 .home-hero-left h1{font-size:2.2rem;line-height:1.15;margin:.2em 0}
 .home-eyebrow{color:var(--primary);font-weight:700;margin:0}
 .home-lead{font-size:1.35rem;font-weight:800;color:var(--easy);margin:.3em 0}
@@ -480,13 +480,13 @@ html[data-theme="dark"]{--word-speak-bg:#172f52;--word-speak:#93c5fd;--word-spea
 .home-steps{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}
 .home-steps div{background:var(--surface2);border-radius:14px;padding:12px}
 .home-steps b,.home-steps span{display:block}.home-steps span{color:var(--muted);font-size:.9rem;margin-top:4px}
-.home-hero-right .card{margin-bottom:12px;padding:16px 18px}
-.home-hero-right .plan-tasks{gap:8px;margin:8px 0}
-.home-hero-right .plan-tasks li{padding:8px 10px}
-.home-hero-right h2,.home-hero-right h3{margin:.2em 0 .4em}
+.home-row .card{padding:16px 18px}
+.home-row .plan-tasks{gap:8px;margin:8px 0}
+.home-row .plan-tasks li{padding:8px 10px}
+.home-row h2,.home-row h3{margin:.2em 0 .4em}
 .home-planbar{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:16px}
 .home-planbar button{text-align:left;background:var(--surface);border:2px solid var(--primary);border-radius:16px;padding:14px 18px;cursor:pointer}
 .home-planbar b,.home-planbar span{display:block}.home-planbar span{color:var(--muted);margin-top:3px}
-@media(max-width:820px){.home-hero{grid-template-columns:1fr}.home-steps,.home-planbar{grid-template-columns:1fr}.home-hero-left{padding:20px}.home-hero-left h1{font-size:1.8rem}}
+@media(max-width:820px){.home-row{grid-template-columns:1fr}.home-steps,.home-planbar{grid-template-columns:1fr}.home-hero-left{padding:20px}.home-hero-left h1{font-size:1.8rem}}
 
 .plan-tasks button{flex:none;white-space:nowrap}.home-steps span{word-break:keep-all}
