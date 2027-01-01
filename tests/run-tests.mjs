@@ -32,5 +32,6 @@ ok('wordbook route', app.includes('wordbook'));
 ok('plan route', app.includes("go('plan')") || app.includes('planTasks'));
 ok('data nonempty', data.length > 100000);
 ok('favicon', existsSync(join(appDir, 'favicon.svg')));
+ok('custom domain canonical', idx.includes('rel="canonical" href="https://eng.vestential.com/"') && idx.includes('property="og:url" content="https://eng.vestential.com/"'));
 console.log(`tests: ${pass} pass, ${fail} fail`);
 process.exit(fail ? 1 : 0);
