@@ -2073,7 +2073,7 @@ const views = {
   wrong: renderWrong, scores: renderScores, guides: renderGuides
 };
 /* 階段2：攻略/字根/文法/成績改 Vue 元件渲染（bundle 載入失敗時自動 fallback 舊渲染） */
-if (window.__vuePages) { views.guides = window.__vuePages.renderGuides; views.roots = window.__vuePages.renderRoots; views.grammar = window.__vuePages.renderGrammar; views.scores = window.__vuePages.renderScores; views.vocab = window.__vuePages.renderVocab; views.phrases = window.__vuePages.renderPhrases; views.wrong = window.__vuePages.renderWrong; views.test = window.__vuePages.renderTest; views.game = window.__vuePages.renderGame; views.fasttrack = window.__vuePages.renderFastTrack; views.swiper = window.__vuePages.renderSwiper; }
+if (window.__vuePages) { views.guides = window.__vuePages.renderGuides; views.roots = window.__vuePages.renderRoots; views.grammar = window.__vuePages.renderGrammar; views.scores = window.__vuePages.renderScores; views.vocab = window.__vuePages.renderVocab; views.phrases = window.__vuePages.renderPhrases; views.wrong = window.__vuePages.renderWrong; views.test = window.__vuePages.renderTest; views.game = window.__vuePages.renderGame; views.fasttrack = window.__vuePages.renderFastTrack; views.swiper = window.__vuePages.renderSwiper; views.home = window.__vuePages.renderHome; }
 
 /* ===== 階段 #16：聽寫 / 學習統計 / 匯出匯入 / Anki（附加模組） ===== */
 function logActivity(type, n) {
@@ -2303,7 +2303,7 @@ if (window.__vuePages) { views.dictation = window.__vuePages.renderDictation; vi
     const b = document.createElement('button');
     b.type = 'button'; b.dataset.view = view; b.textContent = label;
     b.onclick = () => go(view);
-    (document.getElementById(view === 'stats' ? 'navPanelRecords' : 'navPanelPractice') || nav).appendChild(b);
+    (document.getElementById(view === 'stats' ? 'navPanelAnalysis' : 'navPanelPractice') || nav).appendChild(b);
   });
 })();
 (function wrapHome() {
@@ -2601,7 +2601,7 @@ if (window.__vuePages) views.shadowing = window.__vuePages.renderShadowing;
 
 window.__studyTest = { normalizeDictation, dictationDiff, dictDiffHtml, computeStreak, csvCell, ankiCsv, localDateKey, parseCustomSentences, sanitizeCustomSentences, speechScore };
 /* ===== 階段 #23：生字本獨立頁 / 持久化修復 / 全選項發音翻譯 ===== */
-const APP_VERSION = 'v2027.01.02-50';
+const APP_VERSION = 'v2027.01.02-51';
 const SAVE_FAIL_MSG = '無法儲存到生字本：瀏覽器未開放本機儲存或空間已滿（例如無痕模式），請關閉無痕模式或清理空間後再試。';
 /* 補充詞彙表：只收本站題庫實際出現、詞庫/片語庫未命中的選項詞形。
    錯誤形式/錯誤搭配干擾項明確標示，不當正確單字教、不給加入生字本。 */
@@ -3145,11 +3145,12 @@ function resetPlan() { if (!confirm('確定重設計畫？今日任務與攻略�
 views.plan = renderPlan;
 if (window.__vuePages) views.plan = window.__vuePages.renderPlan;
 (function addPlanNav() {
-  const panel = document.getElementById('navPanelLearn'); if (!panel || panel.querySelector('[data-view="plan"]')) return;
+  const panel = document.getElementById('navPanelLearn'); if (!panel || document.querySelector('#nav [data-view="plan"]')) return;
   const b=document.createElement('button'); b.type='button'; b.dataset.view='plan'; b.textContent='學習計畫';
   b.onclick=()=>go('plan'); panel.prepend(b);
 })();
 (function wrapHomePlan() {
+  if (window.__vuePages) return; /* 階段3 Dashboard 已含今日任務卡 */
   const orig = views.home;
   views.home = function () {
     orig();

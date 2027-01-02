@@ -15,13 +15,15 @@ const app = useAppStore();
       <div class="topbar-right"><span id="streakPill" class="streak-pill" title="">🔥 連續 0 天</span><button type="button" class="login-btn" disabled title="登入功能尚未開放，進度保存在本機瀏覽器">登入（尚未開放）</button><button id="themeBtn" class="theme-btn" type="button" aria-label="切換淺色或深色模式">🌙</button></div>
     </div>
     <nav class="nav" id="nav" aria-label="主要導覽">
-      <button type="button" data-view="wordbook">生字本</button>
-      <div v-for="g in app.navGroups" :key="g.id" class="nav-group" :class="{ 'nav-group-last': g.last }">
-        <button type="button" class="nav-group-btn" aria-expanded="false" :aria-controls="g.id">{{ g.label }} <span aria-hidden="true">▾</span></button>
-        <div class="nav-panel" :id="g.id" hidden>
-          <button v-for="i in g.items" :key="i.view" type="button" :data-view="i.view">{{ i.label }}</button>
+      <template v-for="g in app.navGroups" :key="g.id">
+        <button v-if="g.direct" type="button" :data-view="g.items[0].view">{{ g.label }}</button>
+        <div v-else class="nav-group" :class="{ 'nav-group-last': g.last }">
+          <button type="button" class="nav-group-btn" aria-expanded="false" :aria-controls="g.id">{{ g.label }} <span aria-hidden="true">▾</span></button>
+          <div class="nav-panel" :id="g.id" hidden>
+            <button v-for="i in g.items" :key="i.view" type="button" :data-view="i.view">{{ i.label }}</button>
+          </div>
         </div>
-      </div>
+      </template>
     </nav>
   </header>
 </template>
