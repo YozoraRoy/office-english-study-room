@@ -24,7 +24,7 @@ ok('cache query', idx.includes('app.js?v=' + q) && idx.includes('style.css?v=' +
 // 3 首頁版面守衛（跑版回歸）：任務列不得用固定 basis 擠壓換行、hero 兩欄等寬
 ok('plan-tasks label flexible', /\.plan-tasks label\{flex:1 1 0;min-width:0/.test(css));
 ok('plan-tasks nowrap desktop', /\.plan-tasks li\{[^}]*flex-wrap:nowrap/.test(css));
-ok('home dedup', css.includes('.home-hero-left{display:flex;flex-direction:column;align-items:center;text-align:center') && app.includes('id="homeToday"') && !app.includes('home-expect') && !app.includes('homeStrip') && idx.includes('streakPill') && idx.includes('login-btn'));
+ok('home dedup', css.includes('.home-hero-left{display:flex;flex-direction:column;align-items:center;text-align:center') && app.includes('id="homeToday"') && !app.includes('home-expect') && !app.includes('homeStrip') && idx.includes('vue-shell') && read('src/components/AppShell.vue').includes('streakPill'));
 ok('home steps short text', app.includes('自評或快篩分流') && !app.includes('看正確率，不看日曆'));
 // 4 內容守衛
 ok('no star placeholder', !app.includes('⭐'));
@@ -34,7 +34,7 @@ ok('data nonempty', data.length > 100000);
 ok('favicon', existsSync(join(appDir, 'favicon.svg')));
 ok('custom domain canonical', idx.includes('rel="canonical" href="https://eng.vestential.com/"') && idx.includes('property="og:url" content="https://eng.vestential.com/"'));
 // 5 階段0：交易式匯入（驗證 version/data 型別、寫前快照、失敗還原）＋登入未開放提示
-ok('login not-open label', idx.includes('登入（尚未開放）'));
+ok('login not-open label', read('src/components/AppShell.vue').includes('登入（尚未開放）'));
 {
   const grab = name => {
     const m = app.match(new RegExp('function ' + name + '\\([\\s\\S]*?\\n\\}'));
@@ -65,5 +65,10 @@ ok('login not-open label', idx.includes('登入（尚未開放）'));
       s2.m.get('srs') === 'old' && s2.m.get('scores') === 'keep' && !s2.m.has('wrong'));
   }
 }
+// 6 階段2：Vue 骨架（殼層＋攻略/字根、bundle 先於 app.js、fallback 保留）
+ok('vue bundle committed', existsSync(join(appDir, 'vue-app.js')) && read('vue-app.js').includes('data-vue-shell'));
+ok('vue script order', idx.indexOf('vue-app.js') > -1 && idx.indexOf('vue-app.js') < idx.indexOf('app.js'));
+ok('vue pages wired with fallback', app.includes('window.__vuePages') && app.includes('function renderGuides()') && app.includes('function renderRoots()'));
+ok('vue pages exist', existsSync(join(appDir,'src/pages/GuidesPage.vue')) && existsSync(join(appDir,'src/pages/RootsPage.vue')));
 console.log(`tests: ${pass} pass, ${fail} fail`);
 process.exit(fail ? 1 : 0);
