@@ -45,3 +45,46 @@ test('legacy page still renders after vue page', async ({ page }) => {
   await page.goto('/#roots');
   await expect(page.locator('[data-vue-page="roots"]')).toBeVisible();
 });
+
+test('vue grammar quiz persists progress', async ({ page }) => {
+  await page.goto('/#grammar');
+  await expect(page.locator('[data-vue-page="grammar"]')).toBeVisible();
+  const unit = page.locator('[data-vue-page="grammar"] details').first();
+  if (!(await unit.evaluate(el => (el as HTMLDetailsElement).open))) await unit.locator('summary').click();
+  const opts = unit.locator('#g0q0 .opt');
+  await expect(opts.first()).toBeVisible();
+  // 逐一點到答對為止（正確選項會標 correct 且寫入 grammarProgress）
+  for (let i = 0; i < await opts.count(); i++) {
+    await opts.nth(i).click();
+    const gp = await page.evaluate(() => JSON.parse(localStorage.getItem('grammarProgress') || '{}'));
+    if (gp['0-0'] === 1) break;
+  }
+  const gp = await page.evaluate(() => JSON.parse(localStorage.getItem('grammarProgress') || '{}'));
+  expect(gp['0-0']).toBe(1);
+  await expect(unit.locator('#g0q0fb')).toContainText('正確');
+});
+for (const w of [360,390,430,768,1366,1920]) {
+  test(`vue grammar/scores no horizontal scroll at ${w}px`, async ({ page }) => {
+    await page.setViewportSize({ width: w, height: 900 });
+    await page.goto('/#grammar');
+    await expect(page.locator('[data-vue-page="grammar"]')).toBeVisible();
+    let overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    expect(overflow).toBeLessThanOrEqual(1);
+    await page.goto('/#scores');
+    await expect(page.locator('[data-vue-page="scores"]')).toBeVisible();
+    overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    expect(overflow).toBeLessThanOrEqual(1);
+  });
+}
+test('vue scores renders seeded records and weakness', async ({ page }) => {
+  await page.goto('/');
+  await page.evaluate(() => localStorage.setItem('scores', JSON.stringify([
+    { date: '2027-01-01', mode: 'full', score: 10, total: 20, seconds: 600, byPart: { 5: [2, 10], 7: [8, 10] } },
+    { date: '2027-01-02', mode: 'part', score: 15, total: 20, seconds: 300, byPart: { 5: [5, 10], 7: [10, 10] } },
+  ])));
+  await page.goto('/#scores');
+  await expect(page.locator('[data-vue-page="scores"]')).toBeVisible();
+  await expect(page.locator('[data-vue-page="scores"]')).toContainText('弱點提醒');
+  await expect(page.locator('[data-vue-page="scores"]')).toContainText('15/20');
+  await expect(page.locator('[data-vue-page="scores"] table')).toContainText('完整一回');
+});

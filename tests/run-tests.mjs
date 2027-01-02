@@ -70,5 +70,7 @@ ok('vue bundle committed', existsSync(join(appDir, 'vue-app.js')) && read('vue-a
 ok('vue script order', idx.indexOf('vue-app.js') > -1 && idx.indexOf('vue-app.js') < idx.indexOf('app.js'));
 ok('vue pages wired with fallback', app.includes('window.__vuePages') && app.includes('function renderGuides()') && app.includes('function renderRoots()'));
 ok('vue pages exist', existsSync(join(appDir,'src/pages/GuidesPage.vue')) && existsSync(join(appDir,'src/pages/RootsPage.vue')));
+ok('vue grammar/scores wired with fallback', app.includes('renderGrammar') && app.includes('renderScores') && app.includes('function renderGrammar()') && app.includes('function renderScores()'));
+ok('vue grammar/scores pages exist', existsSync(join(appDir,'src/pages/GrammarPage.vue')) && existsSync(join(appDir,'src/pages/ScoresPage.vue')));
 console.log(`tests: ${pass} pass, ${fail} fail`);
 process.exit(fail ? 1 : 0);
