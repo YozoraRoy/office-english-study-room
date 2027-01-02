@@ -152,3 +152,31 @@ test('D page heads on function pages', async ({ page }) => {
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(1);
 });
+
+test('plan guidance flow on non-learning day (Saturday)', async ({ page }) => {
+  await page.clock.install({ time: new Date('2027-01-02T14:51:00+08:00') });
+  await page.goto('/#plan');
+  const main = page.locator('#main');
+  await expect(main).toContainText('三步建立你的計畫');
+  // 設定卡必須在預期說明之前
+  const text = await main.innerText();
+  expect(text.indexOf('三步建立你的計畫')).toBeLessThan(text.indexOf('先講清楚'));
+  await page.getByRole('button', { name: '同意並開始' }).click();
+  await expect(main).toContainText('計畫已建立');
+  await expect(main).toContainText('下一個學習日是');
+  await expect(main).not.toContainText('昨天（2027-01-01）還有任務未完成');
+  // 按開始後回到頁首，今日任務卡在視窗內（不再停在頁面中段沒然後）
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeLessThan(50);
+  await expect(page.locator('#planTodayCard')).toBeInViewport();
+  // 非學習日也有明確下一步
+  await page.getByRole('button', { name: '現在開始第一個任務' }).click();
+  await expect(page.locator('[data-vue-page="vocab"]')).toBeVisible();
+});
+test('plan add today to learning days shows tasks', async ({ page }) => {
+  await page.clock.install({ time: new Date('2027-01-02T14:51:00+08:00') });
+  await page.goto('/#plan');
+  await page.getByRole('button', { name: '同意並開始' }).click();
+  await page.getByRole('button', { name: '把今天加入學習日' }).click();
+  await expect(page.locator('#main')).toContainText('已把今天加入學習日');
+  await expect(page.locator('.plan-tasks li').first()).toBeVisible();
+});
