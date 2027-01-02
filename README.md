@@ -33,3 +33,7 @@ TOEIC 為 ETS（Educational Testing Service）註冊商標。本站為獨立原�
 ## 驗收流程
 
 每次改程式先跑 `node tests/run-tests.mjs`，全數通過才開 PR／部署；GitHub Actions（`.github/workflows/test.yml`）會在 push 與 PR 自動跑同一套 test。
+
+## 開發（階段2 Vue 骨架）
+
+殼層（`src/components/AppShell.vue`）與攻略／字根兩頁（`src/pages/`）已 Vue 3 + Pinia + Vue Router 元件化，其餘頁面與舊邏輯共存；`localStorage` 21 個 key 名稱與格式凍結。改 `src/` 後須 `npm run build` 重新產生 root 的 `vue-app.js`（GitHub Pages 服務 branch root）並一併提交。驗收：`node tests/run-tests.mjs`、`npm run typecheck`、`npm run test:unit`、`npm run build`、`npm run test:e2e`（六尺寸）。
