@@ -10,11 +10,11 @@ let pass = 0, fail = 0;
 const ok = (name, cond) => { cond ? pass++ : (fail++, console.error('FAIL', name)); };
 
 // 1 語法
-for (const f of ['app.js', 'data.js']) {
+for (const f of ['app.js', 'data.js', 'app-data.js', 'logic.js']) {
   try { execFileSync(process.execPath, ['--check', join(appDir, f)]); ok('syntax ' + f, true); }
   catch { ok('syntax ' + f, false); }
 }
-const app = read('app.js'), css = read('style.css'), idx = read('index.html'), data = read('data.js');
+const app = read('app.js') + read('logic.js'), css = read('style.css'), idx = read('index.html'), data = read('data.js');
 // 2 版本對齊：APP_VERSION / 頁尾 / cache query 一致
 const ver = (app.match(/APP_VERSION = 'v([\d.]+-\d+)'/) || [])[1];
 ok('version exists', !!ver);
