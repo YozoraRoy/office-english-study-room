@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
+import PageHead from '../components/PageHead.vue';
 // 階段2：學習計畫 Vue 元件化。Vue 呈現階段摘要，計畫表單/任務/提醒引擎
 // 沿用既有 renderPlan 渲染進容器（studyPlan/studyReminder key 格式凍結），
 // 引擎內部重繪改走 views.plan 回到本頁；bundle 失敗時 fallback 舊 renderPlan。
@@ -19,10 +20,7 @@ onMounted(() => {
 </script>
 <template>
   <div data-vue-page="plan">
-    <div v-if="plan && today" class="card">
-      <h2>學習計畫 · 階段 {{ plan.stage }}</h2>
-      <p class="muted">今日任務 {{ today.done }}/{{ today.total }} 已完成；每日 {{ plan.minutes }} 分鐘。</p>
-    </div>
+    <PageHead eyebrow="計畫" title="學習計畫" :sub="plan && today ? '階段 ' + plan.stage + ' · 今日任務 ' + today.done + '/' + today.total + ' 已完成，每日 ' + plan.minutes + ' 分鐘。' : '依目前程度分流，給你每日任務與週檢核，知道今天該做什麼。'" />
     <div ref="host"></div>
   </div>
 </template>

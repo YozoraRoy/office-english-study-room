@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
+import PageHead from '../components/PageHead.vue';
 interface GuideStep { id: string; name: string; detail: string; example?: string }
 interface Guide { part: number; title: string; intro: string; steps: GuideStep[] }
 const w = window as unknown as Record<string, any>;
@@ -12,8 +13,8 @@ function practice(part: number) { if (typeof w.startGuidePractice === 'function'
 </script>
 <template>
   <div data-vue-page="guides">
-    <div class="card"><h2>解題攻略</h2>
-      <p class="muted">原創技巧拆解：聽力 Part 1–4 與閱讀 Part 5、7。做完題目後，解析下方可一鍵跳回對應步驟複習；每篇攻略下方也可直接開始該 Part 練習。</p>
+    <PageHead eyebrow="學習 · 攻略" title="解題攻略" sub="原創技巧拆解：聽力 Part 1–4 與閱讀 Part 5、7。解析下方可一鍵跳回對應步驟，每篇攻略也可直接開始該 Part 練習。" />
+    <div class="card">
       <div v-html="badge"></div><div v-html="chips"></div>
     </div>
     <div v-for="g in guides" :key="g.part" class="card">

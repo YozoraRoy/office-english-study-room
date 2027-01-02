@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
+import PageHead from '../components/PageHead.vue';
 // 階段2：固定片語頁 Vue 元件化。分類/到期/掌握統計由 Vue 計算，
 // SRS 翻卡引擎沿用 startPhraseSrs/renderFlash（phraseSrs key 格式凍結），
 // bundle 失敗時 fallback 舊 renderPhrases。
@@ -10,7 +11,7 @@ const cats = computed(() => (D.phrases ?? []).map((c: any, ci: number) => ({
   ci, category: c.category, total: c.items.length,
   due: c.items.filter((i: any) => !state[i.phrase] || state[i.phrase].due <= Date.now()).length,
   mastered: c.items.filter((i: any) => state[i.phrase] && (state[i.phrase].skipped || (state[i.phrase].interval || 0) >= 7)).length,
-  breakdown: typeof w.levelBreakdownHtml === 'function' ? w.levelBreakdownHtml(c.items) : '',
+  icon: typeof w.iconTileHtml === 'function' ? w.iconTileHtml('link', ci) : '',
 })));
 const all = computed(() => (D.phrases ?? []).flatMap((c: any) => c.items));
 const dueTotal = computed(() => all.value.filter((i: any) => !state[i.phrase] || state[i.phrase].due <= Date.now()).length);
@@ -25,20 +26,31 @@ function core() { if (typeof w.goCoreFastTrack === 'function') w.goCoreFastTrack
 </script>
 <template>
   <div data-vue-page="phrases">
-    <div class="card"><h2>固定片語</h2>
-      <p class="muted">{{ cats.length }} 類、共 {{ all.length }} 個必考片語。翻卡複習採間隔重複（SRS）五級評分：重來 &lt;10分、困難 1-2天、良好 3-5天、簡單 7天+、跳過不需複習。</p>
+    <PageHead eyebrow="學習 · 片語" title="固定片語" :sub="cats.length + ' 類、共 ' + all.length + ' 個必考片語，翻卡複習採間隔重複（SRS）五級評分，快忘的自動排回來。'" />
+    <section class="d-panel">
+      <div class="d-panel-main">
+        <h2>今日先複習到期片語</h2>
+        <p class="muted">一輪 20 張，依記憶曲線排程；評分後自動安排下次出現時間。</p>
+        <div class="btn-row"><button class="btn-primary d-cta-btn" @click="start()">開始複習（今日到期 {{ dueTotal }} 個，一輪 20 張）</button></div>
+      </div>
+      <div class="d-panel-stats">
+        <div><div class="d-stat-num">{{ dueTotal }}</div><div class="d-stat-label">今日到期</div></div>
+        <div><div class="d-stat-num">{{ all.length }}</div><div class="d-stat-label">必考片語</div></div>
+        <div><div class="d-stat-num">{{ cats.length }}</div><div class="d-stat-label">分類</div></div>
+      </div>
+    </section>
+    <div class="card">
       <div v-html="badge"></div><div v-html="chips"></div>
       <div class="btn-row"><button @click="core">核心詞庫例句克漏字加練</button></div>
       <div v-html="voice"></div>
-      <div class="btn-row"><span v-html="level"></span>
-        <button class="btn-primary" @click="start()">開始複習（今日到期 {{ dueTotal }} 個，一輪 20 張）</button></div>
+      <div class="btn-row"><span v-html="level"></span></div>
       <div id="srsArea"></div>
     </div>
     <div class="grid">
-      <div v-for="t in cats" :key="t.ci" class="card"><h3>{{ t.category }}</h3>
-        <div v-html="t.breakdown"></div>
+      <div v-for="t in cats" :key="t.ci" class="card d-theme-card">
+        <div class="d-card-head"><span v-html="t.icon"></span><h3>{{ t.category }}</h3><span class="tag d-due-tag">到期 {{ t.due }}</span></div>
         <div v-html="trio(t)"></div>
-        <div class="btn-row"><button @click="start(t.ci)">練這一類</button>
+        <div class="btn-row"><button class="btn-primary" @click="start(t.ci)">練這一類</button>
         <button @click="list(t.ci)">片語清單</button></div>
       </div>
     </div>

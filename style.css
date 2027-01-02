@@ -609,3 +609,103 @@ button{border-radius:10px}
   .d-br{display:none}
   .d-bottom-cta{padding:44px 20px}
 }
+
+/* ===== #16 功能頁 D 版統一（桌面優先）：頁首、面板、主題卡、元件 ===== */
+.d-page-head{padding:48px 0 28px;max-width:780px}
+.d-page-eyebrow{display:inline-block;background:#eff6ff;color:#2563eb;border-radius:999px;
+  padding:5px 14px;font-size:13.5px;font-weight:700}
+html[data-theme="dark"] .d-page-eyebrow{background:#1e3a5f;color:#93c5fd}
+.d-page-title{font-size:clamp(2rem,4vw,2.7rem);font-weight:800;line-height:1.2;
+  letter-spacing:-.01em;margin:16px 0 12px;color:var(--text)}
+.d-page-sub{color:var(--muted);font-size:1.06rem;line-height:1.75;margin:0}
+.d-panel{display:grid;grid-template-columns:1fr auto;gap:32px;align-items:center;
+  background:linear-gradient(120deg,#eff6ff 0,#ffffff 72%);border:1px solid #dbeafe;
+  border-radius:20px;padding:32px;margin:0 0 22px}
+html[data-theme="dark"] .d-panel{background:var(--surface);border-color:var(--border)}
+.d-panel h2{font-size:1.45rem;font-weight:800;margin:0 0 8px}
+.d-panel p{margin:0}
+.d-cta-btn{min-height:50px;padding:0 28px;font-size:1.02rem;border-radius:10px}
+.d-panel-stats{display:flex;gap:40px;text-align:center}
+.d-stat-num{font-size:1.9rem;font-weight:800;color:#2563eb;line-height:1.15}
+.d-stat-label{color:var(--muted);font-size:.9rem;margin-top:3px}
+.d-icon-tile{width:50px;height:50px;border-radius:13px;display:inline-flex;flex:none;
+  align-items:center;justify-content:center}
+.d-icon-tile svg{width:24px;height:24px}
+.t-blue{background:#eff6ff;color:#2563eb}.t-amber{background:#fffbeb;color:#d97706}
+.t-rose{background:#fff1f2;color:#e11d48}.t-emerald{background:#ecfdf5;color:#059669}
+.t-violet{background:#f5f3ff;color:#7c3aed}.t-orange{background:#fff7ed;color:#ea580c}
+.d-card-head{display:flex;align-items:center;gap:14px;margin-bottom:16px}
+.d-card-head h3{font-size:1.14rem;font-weight:800;margin:0;flex:1}
+.d-due-tag{background:#eff6ff;color:#2563eb;flex:none}
+html[data-theme="dark"] .d-due-tag{background:#1e3a5f;color:#93c5fd}
+.d-theme-card{padding:26px;transition:transform .18s,box-shadow .18s,border-color .18s}
+.d-theme-card:hover{transform:translateY(-3px);border-color:#bfdbfe;
+  box-shadow:0 4px 16px rgba(37,99,235,.10),0 12px 32px rgba(15,23,42,.06)}
+.d-theme-card .progress-track{margin:4px 0 12px}
+.grid{grid-template-columns:repeat(3,1fr);gap:22px}
+.card{margin:0 0 22px}
+.card h2{font-size:1.35rem;font-weight:800}
+.card h3{font-weight:800}
+button{border-radius:10px;background:var(--surface)}
+button:hover{border-color:#93c5fd;background:var(--primary-soft)}
+.btn-primary:hover{background:#1d4ed8}
+.btn-like{border-radius:10px}
+.tag,.chip{background:#eff6ff;color:#1d4ed8;border-color:transparent;font-weight:700}
+html[data-theme="dark"] .tag,html[data-theme="dark"] .chip{background:#1e3a5f;color:#93c5fd}
+.chip-adv{background:#fffbeb;color:#92400e}
+.progress-track{background:#e2e8f0;height:8px}
+.progress-fill{background:#2563eb}
+.bar-track{background:#e2e8f0}.bar-fill{background:#2563eb}.bar-fill.weak{background:#e11d48}
+.opt{border-radius:12px;border-color:var(--border);padding:14px 18px}
+.opt:hover{border-color:#93c5fd;background:#eff6ff}
+html[data-theme="dark"] .opt:hover{background:#1e3a5f}
+.opt.sel{border-color:#2563eb;background:#eff6ff}
+html[data-theme="dark"] .opt.sel{background:#1e3a5f}
+.opt .letter{background:#f1f5f9;color:#475569}
+.opt.sel .letter{background:#2563eb;color:#fff}
+.passage{background:#f8fafc;border:1px solid var(--border);border-radius:12px;padding:16px 18px}
+html[data-theme="dark"] .passage{background:var(--surface2)}
+.explain{background:#fffbeb;border:1px solid #fde68a;border-left:4px solid #f59e0b;
+  border-radius:12px;padding:14px 16px}
+html[data-theme="dark"] .explain{background:#332b10;border-color:#d9a400}
+.flash-face{border:1px solid var(--border);border-radius:20px;
+  box-shadow:0 4px 16px rgba(15,23,42,.06),0 12px 32px rgba(15,23,42,.05)}
+.flash-back{background:#eff6ff}
+html[data-theme="dark"] .flash-back{background:#1e3a5f}
+.grade-row button{border-radius:12px}
+table th{color:var(--muted);font-weight:700;border-bottom:2px solid var(--border)}
+td,th{padding:12px 10px}
+input[type="search"],.dict-input,.game-params select{border-radius:10px;border-color:var(--border)}
+input[type="search"]:focus,.dict-input:focus{outline:3px solid #dbeafe;border-color:#2563eb}
+.guide-step{border-top:1px solid var(--border);padding:18px 4px;border-radius:0}
+.guide-step.step-hl{background:#fffbeb;outline:1px solid #fde68a;border-radius:12px;padding:18px 16px}
+html[data-theme="dark"] .guide-step.step-hl{background:#332b10}
+.plan-tasks li{border-radius:12px;padding:12px 14px;background:var(--surface)}
+.swipe-card{border-radius:20px;background:var(--surface);border:1px solid var(--border);
+  box-shadow:0 4px 16px rgba(15,23,42,.06)}
+.modal-box{border-radius:20px;padding:26px}
+.lookup-pop{border:1px solid var(--border);border-radius:16px;
+  box-shadow:0 12px 40px rgba(15,23,42,.16)}
+.sheet button{border-radius:9px;background:#f1f5f9}
+.sheet button.answered{background:#2563eb;color:#fff;border-color:#2563eb}
+.activity-bar{background:#2563eb}
+.stat{padding:22px}.stat .num{color:#2563eb}
+.entry:hover{border-color:#bfdbfe}
+.level-btn{background:var(--surface);border-radius:999px}
+.level-btn.active{background:#eff6ff;border-color:#2563eb;color:#1d4ed8;outline:none}
+html[data-theme="dark"] .level-btn.active{background:#1e3a5f;color:#93c5fd}
+.theme-art{border-radius:16px;border:1px solid var(--border)}
+.voice-controls{background:#f8fafc;border:1px solid var(--border);border-radius:14px;padding:6px 16px 12px;margin:12px 0}
+html[data-theme="dark"] .voice-controls{background:var(--surface2)}
+details.card summary{font-size:1.05rem}
+.root-word{color:#2563eb}
+.compare-row{border-radius:14px}
+.sentence-answer,.answer-word{border-radius:12px;background:#f8fafc}
+html[data-theme="dark"] .sentence-answer,html[data-theme="dark"] .answer-word{background:var(--surface2)}
+@media(max-width:1023px){.grid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:860px){
+  .d-page-head{padding:32px 0 20px}
+  .d-panel{grid-template-columns:1fr;gap:22px;padding:24px}
+  .d-panel-stats{justify-content:flex-start;gap:32px}
+}
+@media(max-width:639px){.grid{grid-template-columns:1fr}.d-theme-card{padding:22px}}

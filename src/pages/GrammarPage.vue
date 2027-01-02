@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
+import PageHead from '../components/PageHead.vue';
 import { useProgressStore } from '../stores/progress';
 // 階段2 下一批：核心文法頁元件化。資料與全域 helper 沿用既有全域（STUDY_DATA、
 // coreBadgeHtml/coreChipsHtml/optionsGlossHtml/sentenceAnswerHtml/fillBlank/goCoreFastTrack），
@@ -46,8 +47,8 @@ function goCore() { if (typeof w.goCoreFastTrack === 'function') w.goCoreFastTra
 </script>
 <template>
   <div data-vue-page="grammar">
-    <div class="card"><h2>核心文法（{{ units.length }} 單元）</h2>
-      <p class="muted">先讀講解，再做小測；點選選項立即顯示對錯與正確答案。考點分基本/進階，先攻基本盤。</p>
+    <PageHead eyebrow="學習 · 文法" :title="'核心文法（' + units.length + ' 單元）'" sub="先讀講解，再做小測，點選選項立即顯示對錯。考點分基本與進階，先攻基本盤。" />
+    <div class="card">
       <div v-html="badge"></div>
       <div class="btn-row"><button @click="goCore">用 核心詞庫例句練 Part 5 克漏字</button></div>
     </div>

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue';
+import PageHead from '../components/PageHead.vue';
 // 階段2：錯題本 Vue 元件化。清單由 Vue 管理（wrong key 格式凍結），
 // 解說輔助沿用既有全域 helper，重練引擎沿用 retryWrong；
 // bundle 失敗時 app.js fallback 舊 renderWrong。
@@ -36,7 +37,8 @@ function retry() { if (typeof w.retryWrong === 'function') w.retryWrong(); }
 </script>
 <template>
   <div data-vue-page="wrong">
-    <div class="card"><h2>錯題本（{{ wrong.length }} 題）</h2>
+    <PageHead eyebrow="複習 · 錯題" :title="'錯題本（' + wrong.length + ' 題）'" sub="答錯的題目自動收好，重練答對後標記已掌握移出，逐選項說明點開查看。" />
+    <div class="card">
       <template v-if="wrong.length">
         <p class="muted">重練答對後可標記已掌握移出；逐選項說明點開查看。</p>
         <div class="btn-row"><button class="btn-primary" @click="retry">重練錯題</button>
