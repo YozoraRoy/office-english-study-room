@@ -709,3 +709,7 @@ html[data-theme="dark"] .sentence-answer,html[data-theme="dark"] .answer-word{ba
   .d-panel-stats{justify-content:flex-start;gap:32px}
 }
 @media(max-width:639px){.grid{grid-template-columns:1fr}.d-theme-card{padding:22px}}
+
+.update-prompt{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:1200;display:flex;align-items:center;gap:10px;background:var(--surface,#fff);color:var(--text,#0f172a);border:1px solid var(--border,#e2e8f0);border-radius:999px;padding:10px 12px 10px 18px;box-shadow:0 12px 32px rgba(15,23,42,.18);font-weight:700;max-width:calc(100vw - 24px)}
+.update-prompt button{border-radius:999px;padding:8px 16px}
+@media(max-width:639px){.update-prompt{bottom:12px;font-size:.95rem}}

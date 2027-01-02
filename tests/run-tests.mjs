@@ -115,5 +115,10 @@ ok('plan agree guides to today', app.includes('計畫已建立') && app.includes
 ok('plan non-learning-day next step', app.includes('現在開始第一個任務') && app.includes('addTodayToPlanDays') && app.includes('planNextLearningDay'));
 ok('plan screening result preserved', app.includes('下一步：確認每日時間與學習日'));
 ok('plan overdue only if existed', app.includes('plan.startDate <= k'));
+// 10 新版更新提示
+ok('version.json matches APP_VERSION', existsSync(join(appDir,'version.json')) && JSON.parse(read('version.json')).version === 'v' + ver);
+ok('update prompt check', app.includes('setupUpdatePrompt') && app.includes("fetch('version.json?t='") && app.includes("cache: 'no-store'") && app.includes('有新版，點此更新'));
+ok('update prompt triggers', app.includes('visibilitychange') && app.includes("window.addEventListener('focus', checkForUpdate)"));
+ok('update prompt css', css.includes('.update-prompt'));
 console.log(`tests: ${pass} pass, ${fail} fail`);
 process.exit(fail ? 1 : 0);
