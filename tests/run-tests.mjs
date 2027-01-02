@@ -72,5 +72,7 @@ ok('vue pages wired with fallback', app.includes('window.__vuePages') && app.inc
 ok('vue pages exist', existsSync(join(appDir,'src/pages/GuidesPage.vue')) && existsSync(join(appDir,'src/pages/RootsPage.vue')));
 ok('vue grammar/scores wired with fallback', app.includes('renderGrammar') && app.includes('renderScores') && app.includes('function renderGrammar()') && app.includes('function renderScores()'));
 ok('vue grammar/scores pages exist', existsSync(join(appDir,'src/pages/GrammarPage.vue')) && existsSync(join(appDir,'src/pages/ScoresPage.vue')));
+ok('vue vocab/phrases wired with fallback', app.includes('renderVocab') && app.includes('function renderVocab()') && app.includes('function renderPhrases()'));
+ok('vue vocab/phrases pages exist', existsSync(join(appDir,'src/pages/VocabPage.vue')) && existsSync(join(appDir,'src/pages/PhrasesPage.vue')));
 console.log(`tests: ${pass} pass, ${fail} fail`);
 process.exit(fail ? 1 : 0);

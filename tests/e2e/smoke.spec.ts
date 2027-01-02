@@ -88,3 +88,14 @@ test('vue scores renders seeded records and weakness', async ({ page }) => {
   await expect(page.locator('[data-vue-page="scores"]')).toContainText('15/20');
   await expect(page.locator('[data-vue-page="scores"] table')).toContainText('完整一回');
 });
+
+test('vue vocab/phrases pages and srs start', async ({ page }) => {
+  await page.goto('/#vocab');
+  await expect(page.locator('[data-vue-page="vocab"]')).toBeVisible();
+  await page.getByRole('button',{name:'開始複習（一輪 20 張）'}).click();
+  await expect(page.locator('#srsArea')).not.toBeEmpty();
+  await page.goto('/#phrases');
+  await expect(page.locator('[data-vue-page="phrases"]')).toBeVisible();
+  await page.getByRole('button',{name:/開始複習（今日到期/}).click();
+  await expect(page.locator('#srsArea')).not.toBeEmpty();
+});
