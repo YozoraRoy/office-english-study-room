@@ -125,3 +125,13 @@ test('vue test/dictation/shadowing/game/fasttrack/swiper/stats pages', async ({ 
   await page.getByRole('button', { name: '例句聽寫' }).click();
   await expect(page.locator('#dictArea')).not.toBeEmpty();
 });
+
+test('stage3 dashboard and six-category nav', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('[data-vue-page="home"]')).toContainText('建議今天先做');
+  await expect(page.locator('[data-vue-page="home"]')).toContainText('開始練習');
+  for (const label of ['首頁','學習','練習','複習','分析','計畫'])
+    await expect(page.locator('#nav').getByRole('button', { name: new RegExp(label) }).first()).toBeVisible();
+  await expect(page.locator('#nav button[data-view="wordbook"]')).toHaveCount(1);
+  await expect(page.locator('#nav button[data-view="plan"]')).toHaveCount(1);
+});

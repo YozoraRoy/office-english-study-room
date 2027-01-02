@@ -15,6 +15,7 @@ import GamePage from './pages/GamePage.vue';
 import FastTrackPage from './pages/FastTrackPage.vue';
 import SwiperPage from './pages/SwiperPage.vue';
 import StatsPage from './pages/StatsPage.vue';
+import HomePage from './pages/HomePage.vue';
 // 階段2：Vue Router 先用 memory history 與舊 hash 路由共存，避免搶 #vocab 等既有書籤；
 // 全頁元件化後再評估切 hash history。
 export function createPageRouter() {
@@ -37,6 +38,7 @@ export function createPageRouter() {
       { path: '/fasttrack', component: FastTrackPage },
       { path: '/swiper', component: SwiperPage },
       { path: '/stats', component: StatsPage },
+      { path: '/home', component: HomePage },
     ],
   });
 }
