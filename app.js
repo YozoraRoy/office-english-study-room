@@ -175,7 +175,7 @@ function questionSpeakText(q) {
 function sentenceSpeakHtml(text, label) {
   const clean = cleanSpeakText(text);
   if (!clean) return '';
-  return `<button type="button" class="speak-btn sentence-speak" data-speak-text="${esc(encodeURIComponent(clean))}" onclick="speakSentenceButton(event,this)">🔊 ${esc(label || '朗讀整句')}</button>`;
+  return `<button type="button" class="speak-btn sentence-speak" data-speak-text="${esc(encodeURIComponent(clean))}" onclick="speakSentenceButton(event,this)">${SPEAK_ICON} ${esc(label || '朗讀整句')}</button>`;
 }
 function speakSentenceButton(event, el) {
   if (event) event.stopPropagation();
@@ -209,14 +209,20 @@ const PART_NAMES = {
   4: 'Part 4 簡短獨白', 5: 'Part 5 句子填空', 6: 'Part 6 段落填空', 7: 'Part 7 閱讀理解'
 };
 
-/* 主題（淺/深） */
+/* Lucide 圖示（legacy 動態 HTML 用，路徑取自 @lucide/vue，ISC） */
+const LUCIDE_ICONS = {"volume-2": "<path d=\"M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z\"/><path d=\"M16 9a5 5 0 0 1 0 6\"/><path d=\"M19.364 18.364a9 9 0 0 0 0-12.728\"/>", "book-open": "<path d=\"M12 5v16\"/><path d=\"M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z\"/>", "folder-open": "<path d=\"m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2\"/>", "users": "<path d=\"M14 22v-1a3 3 0 0 0-3-3H5a3 3 0 0 0-3 3v1\"/><path d=\"M22 16v-1a3 3 0 0 0-3-3h-4\"/><circle cx=\"16\" cy=\"5\" r=\"3\"/><circle cx=\"8\" cy=\"11\" r=\"3\"/>", "wallet": "<path d=\"M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1\"/><path d=\"M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4\"/>", "plane": "<path d=\"M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2\"/>", "megaphone": "<path d=\"M11 6a13 13 0 0 0 8.4-2.8A1 1 0 0 1 21 4v12a1 1 0 0 1-1.6.8A13 13 0 0 0 11 14H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z\"/><path d=\"M6 14a12 12 0 0 0 2.4 7.2 2 2 0 0 0 3.2-2.4A8 8 0 0 1 10 14\"/><path d=\"M8 6v8\"/>", "factory": "<path d=\"M12 16h.01\"/><path d=\"M16 16h.01\"/><path d=\"M3 19a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8.5a.5.5 0 0 0-.769-.422l-4.462 2.844A.5.5 0 0 1 15 10.5v-2a.5.5 0 0 0-.769-.422L9.77 10.922A.5.5 0 0 1 9 10.5V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2z\"/><path d=\"M8 16h.01\"/>", "truck": "<path d=\"M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2\"/><path d=\"M15 18H9\"/><path d=\"M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14\"/><circle cx=\"17\" cy=\"18\" r=\"2\"/><circle cx=\"7\" cy=\"18\" r=\"2\"/>", "laptop": "<path d=\"M18 5a2 2 0 0 1 2 2v8.526a2 2 0 0 0 .212.897l1.068 2.127a1 1 0 0 1-.9 1.45H3.62a1 1 0 0 1-.9-1.45l1.068-2.127A2 2 0 0 0 4 15.526V7a2 2 0 0 1 2-2z\"/><path d=\"M20.054 15.987H3.946\"/>", "bell-ring": "<path d=\"M10.268 21a2 2 0 0 0 3.464 0\"/><path d=\"M22 8c0-2.3-.8-4.3-2-6\"/><path d=\"M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326\"/><path d=\"M4 2C2.8 3.7 2 5.7 2 8\"/>", "scale": "<path d=\"M12 3v18\"/><path d=\"m19 8 3 8a5 5 0 0 1-6 0zV7\"/><path d=\"M3 7h1a17 17 0 0 0 8-2 17 17 0 0 0 8 2h1\"/><path d=\"m5 8 3 8a5 5 0 0 1-6 0zV7\"/><path d=\"M7 21h10\"/>", "handshake": "<path d=\"m11 17 2 2a1 1 0 1 0 3-3\"/><path d=\"m14 14 2.5 2.5a1 1 0 1 0 3-3l-3.88-3.88a3 3 0 0 0-4.24 0l-.88.88a1 1 0 1 1-3-3l2.81-2.81a5.79 5.79 0 0 1 7.06-.87l.47.28a2 2 0 0 0 1.42.25L21 4\"/><path d=\"m21 3 1 11h-2\"/><path d=\"M3 3 2 14l6.5 6.5a1 1 0 1 0 3-3\"/><path d=\"M3 4h8\"/>", "landmark": "<path d=\"M10 18v-7\"/><path d=\"M11.119 2.205a2 2 0 0 1 1.762 0l7.84 3.846A.5.5 0 0 1 20.5 7h-17a.5.5 0 0 1-.22-.949z\"/><path d=\"M14 18v-7\"/><path d=\"M18 18v-7\"/><path d=\"M3 22h18\"/><path d=\"M6 18v-7\"/>", "utensils": "<path d=\"M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2\"/><path d=\"M7 2v20\"/><path d=\"M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2zm0 0v7\"/>", "heart-pulse": "<path d=\"M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5\"/><path d=\"M3.22 13H9.5l.5-1 2 4.5 2-7 1.5 3.5h5.27\"/>", "tent": "<path d=\"M3.5 21 14 3\"/><path d=\"M20.5 21 10 3\"/><path d=\"M15.5 21 12 15l-3.5 6\"/><path d=\"M2 21h20\"/>", "shopping-bag": "<path d=\"M16 10a4 4 0 0 1-8 0\"/><path d=\"M3.103 6.034h17.794\"/><path d=\"M3.4 5.467a2 2 0 0 0-.4 1.2V20a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6.667a2 2 0 0 0-.4-1.2l-2-2.667A2 2 0 0 0 17 2H7a2 2 0 0 0-1.6.8z\"/>", "link": "<path d=\"m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13\"/><path d=\"m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11\"/><path d=\"m9 15 6-6\"/>", "building": "<path d=\"M12 10h.01\"/><path d=\"M12 14h.01\"/><path d=\"M12 6h.01\"/><path d=\"M16 10h.01\"/><path d=\"M16 14h.01\"/><path d=\"M16 6h.01\"/><path d=\"M8 10h.01\"/><path d=\"M8 14h.01\"/><path d=\"M8 6h.01\"/><path d=\"M9 22v-3a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v3\"/><rect x=\"4\" y=\"2\" width=\"16\" height=\"20\" rx=\"2\"/>"};
+function lucideIcon(name, cls) {
+  return '<svg class="lucide-inline ' + (cls || '') + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (LUCIDE_ICONS[name] || '') + '</svg>';
+}
+const SPEAK_ICON = lucideIcon('volume-2');
+/* 主題（淺/深）：改版 D 以淺色為預設，深色僅在使用者手動切換後套用 */
 function applyTheme(t) {
   document.documentElement.dataset.theme = t;
-  document.getElementById('themeBtn').textContent = t === 'dark' ? '☀️' : '🌙';
+  const tb = document.getElementById('themeBtn'); if (tb) tb.setAttribute('aria-pressed', String(t === 'dark'));
 }
 (function initTheme() {
   const saved = store.get('theme', null);
-  applyTheme(saved || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+  applyTheme(saved || 'light');
   document.getElementById('themeBtn').onclick = () => {
     const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
     store.set('theme', next); applyTheme(next);
@@ -462,17 +468,17 @@ function renderHome() {
   const partCounts = {};
   allQuestions().forEach(q => partCounts[q.part] = (partCounts[q.part] || 0) + 1);
   main.innerHTML = `
-  <section class="home-hero">
-    <div class="home-hero-left">
-      <h1>上班族的英文自習室</h1>
-      <p class="home-lead">不用想今天讀什麼。</p>
-      <div class="btn-row"><button class="btn-primary" onclick="go('plan')">📅 建立我的計畫</button>
-      <button onclick="go('guides')">🧭 練習攻略</button></div>
-      <div class="home-steps">
-        <div><b>1 選階段</b><span>自評或快篩分流</span></div>
-        <div><b>2 做今日任務</b><span>依配比安排</span></div>
-        <div><b>3 週檢核升階</b><span>看正確率升階</span></div>
-      </div>
+  <section class="d-hero">
+    <span class="d-hero-badge" style="display:inline-block;padding:6px 14px;border-radius:999px;font-weight:700">每天 15 分鐘 · 通勤也能學</span>
+    <h1 class="d-hero-title">上班族的英文，<br>用<span style="color:#2563eb">零碎時間</span>練起來</h1>
+    <p class="d-hero-sub">單字、文法、聽力、模擬題都在同一個地方，照著今日任務一步一步完成就好。</p>
+    <div class="d-hero-cta"><button class="btn-primary d-cta-primary" onclick="go('plan')">開始今日任務 →</button>
+    <button class="d-cta-secondary" onclick="go('guides')">先看功能</button></div>
+    <div class="d-proof">
+      <div><div class="d-proof-num">${allWords.length}</div><div class="d-proof-label">核心單字</div></div>
+      <div><div class="d-proof-num">${allPhrases().length}</div><div class="d-proof-label">固定片語</div></div>
+      <div><div class="d-proof-num">${allQuestions().length}</div><div class="d-proof-label">練習題</div></div>
+      <div><div class="d-proof-num">${D.grammar.length}</div><div class="d-proof-label">文法單元</div></div>
     </div>
   </section>
   <div id="homeToday"></div>
@@ -516,7 +522,10 @@ function renderHome() {
   <div class="card"><h2>模擬試題題量分佈</h2>
     ${barsHtml(Object.keys(partCounts).map(p => ({ label: 'Part ' + p, correct: partCounts[p], total: allQuestions().length })))}
     <p class="muted small">縮編兩回＋片語專練共 ${allQuestions().length} 題（正式測驗為 200 題/回）；聽力 Part 1–4 以語音朗讀，逐字稿交卷後顯示。</p>
-  </div>` + coreDashboardHtml();
+  </div>
+  <section class="d-bottom-cta"><h2>今天的 15 分鐘，現在開始</h2>
+  <p>進度保存在你的瀏覽器，隨時回來接著練，也可以匯出備份，換裝置不遺失。</p>
+  <button class="btn-primary d-cta-primary" onclick="go('plan')">開始今日任務 →</button></section>` + coreDashboardHtml();
 }
 
 /* 攻略回連 */
@@ -621,7 +630,7 @@ function renderQuestion() {
     <div class="q-head">
       <span class="tag">${PART_NAMES[q.part]}</span>
       <span class="muted">第 ${test.idx + 1} / ${test.qs.length} 題 · 已答 ${answered}${practice && revealedCount ? ` · 答對 ${rightCount}/${revealedCount}（${Math.round(rightCount / revealedCount * 100)}%）` : ''} · ${practice ? '練習模式' : '考試模式'}</span>
-      <span class="timer">⏱ <span id="timer">${fmt(test.seconds)}</span></span>
+      <span class="timer"><span id="timer">${fmt(test.seconds)}</span></span>
     </div>
     <div class="progress-track" style="margin:12px 0">
       <div class="progress-fill" style="width:${answered / test.qs.length * 100}%"></div></div>
@@ -749,7 +758,7 @@ function savedWordsHtml() {
   const saved = savedWordList();
   return `<div class="card"><h3>生字本（${saved.length} 詞）</h3>
     <p class="muted">解答後加入或選字收藏的單字都在獨立的生字本頁面，可反覆複習或匯出 Anki。</p>
-    <div class="btn-row"><button class="btn-primary" onclick="openWordbook()">開啟生字本</button><button onclick="exportWordbookAnki()">🃏 匯出生字本 Anki CSV</button></div></div>`;
+    <div class="btn-row"><button class="btn-primary" onclick="openWordbook()">開啟生字本</button><button onclick="exportWordbookAnki()">匯出生字本 Anki CSV</button></div></div>`;
 }
 function savedExample(i) { return (store.get('savedWords', [])[i] || {}).example || ''; }
 function removeSaved(i) {
@@ -785,16 +794,16 @@ function byLevel(pool){return levelFilter?pool.filter(w=>w.level===levelFilter):
    各主題一張原創 SVG 情境圖（程式生成、無外部素材）＋每字圖示。
    圖示先依詞義關鍵字對應，未命中用主題圖示，確保 核心字彙全覆蓋。 */
 const THEME_ART=[
- ['📚','#f6c453','#e67e22','核心詞彙'],['🔗','#7fb3d5','#1d6fb8','常用片語'],
- ['🗂️','#a3b18a','#588157','辦公行政'],['👥','#f4a261','#e76f51','人事管理'],
- ['💰','#90be6d','#43aa8b','財務會計'],['🏢','#8ecae6','#219ebc','房屋地產'],
- ['✈️','#90e0ef','#0077b6','商務旅行'],['📣','#ffafcc','#c9184a','市場行銷'],
- ['🏭','#adb5bd','#495057','研發生產'],['🚚','#ffd166','#f77f00','採購物流'],
- ['💻','#bdb2ff','#5a189a','技術電腦'],['🛎️','#ffc8dd','#ff5d8f','客戶服務'],
- ['⚖️','#ced4da','#343a40','合約法律'],['🤝','#95d5b2','#2d6a4f','會議談判'],
- ['🏛️','#a9d6e5','#014f86','政府政策'],['🍽️','#ffb703','#fb8500','餐飲美食'],
- ['🏥','#99e2b4','#40916c','醫療健康'],['🎪','#f15bb5','#9b5de5','活動展覽'],
- ['🛍️','#fee440','#f15bb5','購物零售']];
+ ['book-open','#f6c453','#e67e22','核心詞彙'],['link','#7fb3d5','#1d6fb8','常用片語'],
+ ['folder-open','#a3b18a','#588157','辦公行政'],['users','#f4a261','#e76f51','人事管理'],
+ ['wallet','#90be6d','#43aa8b','財務會計'],['building','#8ecae6','#219ebc','房屋地產'],
+ ['plane','#90e0ef','#0077b6','商務旅行'],['megaphone','#ffafcc','#c9184a','市場行銷'],
+ ['factory','#adb5bd','#495057','研發生產'],['truck','#ffd166','#f77f00','採購物流'],
+ ['laptop','#bdb2ff','#5a189a','技術電腦'],['bell-ring','#ffc8dd','#ff5d8f','客戶服務'],
+ ['scale','#ced4da','#343a40','合約法律'],['handshake','#95d5b2','#2d6a4f','會議談判'],
+ ['landmark','#a9d6e5','#014f86','政府政策'],['utensils','#ffb703','#fb8500','餐飲美食'],
+ ['heart-pulse','#99e2b4','#40916c','醫療健康'],['tent','#f15bb5','#9b5de5','活動展覽'],
+ ['shopping-bag','#fee440','#f15bb5','購物零售']];
 function themeArt(vi,cls){
   const a=THEME_ART[vi%THEME_ART.length],id='ta'+vi+'-'+Math.random().toString(36).slice(2,7);
   const bars=[0,1,2,3,4].map(i=>{const h=26+((vi*13+i*29)%44);
@@ -808,7 +817,7 @@ function themeArt(vi,cls){
     <circle cx="62" cy="22" r="13" fill="rgba(255,255,255,.35)"/>
     ${bars}
     <path d="M0 112 Q80 92 160 108 T320 104 V130 H0 Z" fill="rgba(0,0,0,.16)"/>
-    <text x="160" y="88" font-size="58" text-anchor="middle">${a[0]}</text>
+    <g transform="translate(128,26) scale(2.7)" fill="none" stroke="rgba(255,255,255,.92)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${LUCIDE_ICONS[a[0]] || ''}</g>
     <text x="160" y="122" font-size="13" font-weight="700" fill="#fff" text-anchor="middle">${a[3]}</text></svg>`;
 }
 /* 情境圖（2026-12-24 重繪）：依詞義＋例句選場景，原創 SVG 向量繪製，無外部素材。
@@ -1339,7 +1348,7 @@ function wordExtraHtml(w) {
 function compareBtnHtml(w) {
   const e = WORD_EXTRA[w.word] || WORD_EXTRA[String(w.word || '').toLowerCase()];
   if (!e || !(e.s || []).length) return '';
-  return `<button type="button" class="compare-btn" title="同義詞比較：差異與情境" aria-label="開啟 ${esc(w.word)} 同義詞比較" onclick="event.stopPropagation();openCompareModal()">⚖️ 比較</button>`;
+  return `<button type="button" class="compare-btn" title="同義詞比較：差異與情境" aria-label="開啟 ${esc(w.word)} 同義詞比較" onclick="event.stopPropagation();openCompareModal()">比較</button>`;
 }
 function compareSaveBtn(word) {
   const saved = isSavedWord(word);
@@ -1377,15 +1386,15 @@ function openCompareModal() {
   const exZh = w.example ? sentenceZhOf(w.example) : '';
   const example = w.example ? `<div class="compare-example"><span class="example-label">本字例句</span>
     <span>${esc(w.example)}</span>
-    <button type="button" class="speak-btn sentence-speak" title="整句發音" onclick="event.stopPropagation();speak(srs.queue[srs.idx].example)">🔊 整句發音</button>
+    <button type="button" class="speak-btn sentence-speak" title="整句發音" onclick="event.stopPropagation();speak(srs.queue[srs.idx].example)">${SPEAK_ICON} 整句發音</button>
     ${exZh ? `<div class="sentence-zh"><span class="example-label">翻譯</span>${esc(exZh)}</div>` : ''}</div>` : '';
   const div = document.createElement('div');
   div.id = 'compareModal'; div.className = 'modal-overlay';
   div.innerHTML = `<div class="modal-box" role="dialog" aria-modal="true" aria-label="${esc(w.word)} 同義詞比較">
-    <div class="modal-head"><h3>⚖️ ${esc(w.word)} 同義詞比較</h3>
+    <div class="modal-head"><h3>${esc(w.word)} 同義詞比較</h3>
       <button type="button" class="modal-close" aria-label="關閉比較" onclick="closeCompareModal()">✕</button></div>
-    <p class="muted small compare-legend">發音顏色：<span class="speak-btn word-speak legend-chip">🔊 單字發音</span>
-      <span class="speak-btn sentence-speak legend-chip">🔊 整句發音</span>　「＋」加入生字本</p>
+    <p class="muted small compare-legend">發音顏色：<span class="speak-btn word-speak legend-chip">${SPEAK_ICON} 單字發音</span>
+      <span class="speak-btn sentence-speak legend-chip">${SPEAK_ICON} 整句發音</span>　「＋」加入生字本</p>
     <div class="compare-rows">${rows}</div>${example}${ant}</div>`;
   div.addEventListener('click', ev => { if (ev.target === div) closeCompareModal(); });
   document.body.appendChild(div);
@@ -1398,7 +1407,7 @@ function renderFlash() {
   const el = document.getElementById('srsArea');
   if (!el) return;
   if (srs.idx >= srs.queue.length) {
-    el.innerHTML = `<div class="explain"><b>本輪完成 🎉</b>
+    el.innerHTML = `<div class="explain"><b>本輪完成 </b>
       重來 ${srs.stats.again} · 困難 ${srs.stats.hard} · 良好 ${srs.stats.good} · 簡單 ${srs.stats.easy} · 跳過 ${srs.stats.skip}。
       重來的已在本輪稍後重現；跳過的不再排入複習。</div>
       <div class="btn-row"><button class="btn-primary" onclick="${srs.wordbook ? 'renderWordbook()' : srs.kind === 'phrase' ? 'renderPhrases()' : 'renderVocab()'}">回${srs.kind === 'phrase' ? '片語' : '主題'}總覽</button></div>`;
@@ -1415,7 +1424,7 @@ function renderFlash() {
         <div class="word">${esc(w.word)}</div>
         ${posHtml(w)}
         ${w.example?`<div class="example"><span class="example-label">例句</span>${esc(w.example)}</div>`:''}
-        <div class="flash-actions"><button class="speak-btn word-speak" title="單字發音" onclick="event.stopPropagation();speak('${esc(w.word).replace(/'/g, "\\'")}')">🔊 單字發音</button>${w.example ? `<button class="speak-btn sentence-speak" title="整句發音" onclick="event.stopPropagation();speak(srs.queue[srs.idx].example)">🔊 例句發音</button>` : ''}</div>
+        <div class="flash-actions"><button class="speak-btn word-speak" title="單字發音" onclick="event.stopPropagation();speak('${esc(w.word).replace(/'/g, "\\'")}')">${SPEAK_ICON} 單字發音</button>${w.example ? `<button class="speak-btn sentence-speak" title="整句發音" onclick="event.stopPropagation();speak(srs.queue[srs.idx].example)">${SPEAK_ICON} 例句發音</button>` : ''}</div>
         <div class="muted small">點卡片翻面看釋義</div>
       </div>
       <div class="flash-face flash-back">
@@ -1423,7 +1432,7 @@ function renderFlash() {
         ${srs.kind==='vocab'?`<div class="flash-art flash-art-back">${wordArt(w,w.vi)}</div>`:''}
         <div class="zh">${esc(w.zh)}</div>
         ${w.example?`<div class="example"><span class="example-label">例句</span>${esc(w.example)}</div>${sentenceZhOf(w.example)?`<div class="example sentence-zh"><span class="example-label">翻譯</span>${esc(sentenceZhOf(w.example))}</div>`:''}`:''}
-        <div class="flash-actions"><button class="speak-btn word-speak" title="單字發音" onclick="event.stopPropagation();speak(srs.queue[srs.idx].word)">🔊 單字發音</button>${w.example ? `<button class="speak-btn sentence-speak" title="整句發音" onclick="event.stopPropagation();speak(srs.queue[srs.idx].example)">🔊 朗讀例句</button>` : ''}</div>
+        <div class="flash-actions"><button class="speak-btn word-speak" title="單字發音" onclick="event.stopPropagation();speak(srs.queue[srs.idx].word)">${SPEAK_ICON} 單字發音</button>${w.example ? `<button class="speak-btn sentence-speak" title="整句發音" onclick="event.stopPropagation();speak(srs.queue[srs.idx].example)">${SPEAK_ICON} 朗讀例句</button>` : ''}</div>
         ${wordExtraHtml(w)}
       </div>
     </div></div>
@@ -1517,8 +1526,8 @@ function filterWords(vi) {
   document.getElementById('wordTable').innerHTML = words.length
     ? `<table><tr><th>單字</th><th>釋義</th><th>例句</th><th></th></tr>${words.map(w =>
       `<tr><td><span class="word-art-thumb" aria-hidden="true">${wordArt(w,vi)}</span><b>${esc(w.word)}</b>${levelBadge(w.level)}</td><td>${esc(w.zh)}</td><td>${esc(w.example)}</td>
-       <td><button class="speak-btn word-speak" title="單字發音" onclick="speak('${esc(w.word).replace(/'/g, "\\'")}')">🔊 單字</button>
-       <button class="speak-btn sentence-speak" title="整句發音" onclick="speak(wordExample(${vi},'${esc(w.word).replace(/'/g, "\\'")}'))">🔊 例句</button></td></tr>`).join('')}</table>`
+       <td><button class="speak-btn word-speak" title="單字發音" onclick="speak('${esc(w.word).replace(/'/g, "\\'")}')">${SPEAK_ICON} 單字</button>
+       <button class="speak-btn sentence-speak" title="整句發音" onclick="speak(wordExample(${vi},'${esc(w.word).replace(/'/g, "\\'")}'))">${SPEAK_ICON} 例句</button></td></tr>`).join('')}</table>`
     : '<p class="muted">查無符合的單字，可清除搜尋或點「全部」難度。</p>';
 }
 
@@ -1590,8 +1599,8 @@ function filterPhrases(ci) {
   document.getElementById('phraseTable').innerHTML = items.length
     ? `<table><tr><th>片語</th><th>釋義</th><th>例句</th><th></th></tr>${items.map(i =>
       `<tr><td><b>${esc(i.phrase)}</b>${levelBadge(i.level)}</td><td>${esc(i.zh)}</td><td>${esc(i.example)}</td>
-       <td><button class="speak-btn word-speak" title="片語發音" onclick="speak('${esc(i.phrase).replace(/'/g, "\\'")}')">🔊 片語</button>
-       <button class="speak-btn sentence-speak" title="整句發音" onclick="speak(phraseExample(${ci},'${esc(i.phrase).replace(/'/g, "\\'")}'))">🔊 例句</button></td></tr>`).join('')}</table>`
+       <td><button class="speak-btn word-speak" title="片語發音" onclick="speak('${esc(i.phrase).replace(/'/g, "\\'")}')">${SPEAK_ICON} 片語</button>
+       <button class="speak-btn sentence-speak" title="整句發音" onclick="speak(phraseExample(${ci},'${esc(i.phrase).replace(/'/g, "\\'")}'))">${SPEAK_ICON} 例句</button></td></tr>`).join('')}</table>`
     : '<p class="muted">查無符合的片語，可清除搜尋或點「全部」難度。</p>';
 }
 
@@ -1736,15 +1745,15 @@ function nextGameQ() {
   game.locked = false; game.left = game.sec;
   document.getElementById('gameArea').innerHTML = `
     <div class="q-head" style="margin-top:16px">
-      <span class="timer">⏱ <span id="gameTimer">${game.left}</span> 秒</span>
+      <span class="timer"><span id="gameTimer">${game.left}</span> 秒</span>
       <span>第 ${game.done + 1} / ${game.total} 題 · 分數 <b>${game.score}</b> · 連對 <b>${game.streak}</b></span>
     </div>
     <div class="progress-track" style="margin:10px 0">
       <div class="progress-fill" id="gameBar" style="width:100%"></div></div>
     ${game.mode === 'meaning'
       ? `<p class="question" style="font-size:30px;text-align:center">${esc(w.word)}
-      <button class="speak-btn word-speak" title="單字發音" onclick="speak(game.cur.w.word)">🔊</button></p>`
-      : `<p class="question" style="font-size:22px;text-align:center">🎧 聽發音，選${spell ? '正確拼字' : '正確釋義'}
+      <button class="speak-btn word-speak" title="單字發音" onclick="speak(game.cur.w.word)">${SPEAK_ICON}</button></p>`
+      : `<p class="question" style="font-size:22px;text-align:center">聽發音，選${spell ? '正確拼字' : '正確釋義'}
       <button class="btn-primary" onclick="speak(game.cur.w.word)">▶ 播放發音</button>
       <button onclick="speak(game.cur.w.word,0.6)">慢速重播</button></p>
       <p class="muted small" style="text-align:center">口音：${accentName(accent)}${accent === 'random' ? '（每次播放隨機）' : ''} · 語速：${voiceRate === 'slow' ? '慢速' : '正常'}，可在遊戲設定更改。</p>`}
@@ -1802,7 +1811,7 @@ function endGame(poolEmpty) {
     ${game.wrongWords.length ? `<h3>答錯/超時的單字</h3>
       <table><tr><th>單字</th><th>釋義</th><th>例句</th></tr>
       ${game.wrongWords.map(w => `<tr><td><b>${esc(w.word)}</b>
-        <button class="speak-btn word-speak" title="單字發音" onclick="speak('${esc(w.word).replace(/'/g, "\\'")}')">🔊</button></td>
+        <button class="speak-btn word-speak" title="單字發音" onclick="speak('${esc(w.word).replace(/'/g, "\\'")}')">${SPEAK_ICON}</button></td>
         <td>${esc(w.zh)}</td><td>${sentenceAnswerHtml(w.example, '朗讀例句')}</td></tr>`).join('')}
       </table>` : '<p class="correct">全部答對，太強了！</p>'}
     <div class="btn-row"><button class="btn-primary" onclick="views.game()">再來一局（調整參數）</button>
@@ -1927,7 +1936,7 @@ function showLookup(raw) {
   div.id = 'lookupPop'; div.className = 'lookup-pop';
   div.innerHTML = `<div class="lookup-head"><b>${esc(lookupCurrent.word)}</b>
       ${lookupCurrent.theme ? `<span class="tag">${esc(lookupCurrent.theme)}</span>` : ''}
-      <button class="speak-btn word-speak" title="單字發音" onclick="speak(lookupCurrent.word)">🔊 發音</button>
+      <button class="speak-btn word-speak" title="單字發音" onclick="speak(lookupCurrent.word)">${SPEAK_ICON} 發音</button>
       <button class="speak-btn" onclick="hideLookup()">✕</button></div>
     <p>${esc(lookupCurrent.zh)}</p>
     ${lookupCurrent.example ? `<p class="muted">${esc(lookupCurrent.example)}</p>` : ''}
@@ -2011,7 +2020,7 @@ function ftNext() {
     <div class="q-head" style="margin-top:16px"><span class="tag">Mode: ${esc(q.mode)}</span>
     <span class="tag">Level: ${q.level}</span>
     <span>第 ${ft.idx + 1} / ${ft.qs.length} 題 · 答對 ${ft.correct}</span>
-    ${ft.sec ? `<span class="timer">⏱ <span id="ftTimer">${ft.sec}</span> 秒</span>` : ''}</div>
+    ${ft.sec ? `<span class="timer"><span id="ftTimer">${ft.sec}</span> 秒</span>` : ''}</div>
     <div class="progress-track" style="margin:10px 0"><div class="progress-fill" id="ftBar" style="width:100%"></div></div>
     <p class="question">${esc(q.q)}</p>
     ${ft.curOpts.map((o, j) => `<button class="opt" id="ftopt${j}" onclick="ftPick(${j})"><span class="letter">${'ABCD'[j]}</span>${esc(o)}</button>`).join('')}
@@ -2046,10 +2055,10 @@ function ftPick(j) {
   }
   const ftFull = fillBlank(q.q, q.options[0]);
   document.getElementById('ftExplain').innerHTML = `
-    <div class="explain"><b>${ok ? '✓ 答對' : j < 0 ? '⏱ 超時' : '✗ 答錯'}。</b>
+    <div class="explain"><b>${ok ? '✓ 答對' : j < 0 ? '超時' : '✗ 答錯'}。</b>
     正確答案：<b>${'ABCD'[ft.curAns]}. ${esc(q.options[0])}</b>
     ${optionsGlossHtml(ft.curOpts, ft.curAns, ftFull)}${sentenceAnswerHtml(ftFull, '朗讀完整句', q.sentenceZh || sentenceZhOf(fillBlank(q.q, q.options ? q.options[0] : '')) || (String(q.mode||'').includes('核心') ? '' : q.zh))}
-    💡 觀念解析：${esc(q.explain)}</div>
+    觀念解析：${esc(q.explain)}</div>
     <div class="btn-row"><button class="btn-primary" onclick="ft.idx++;ftNext()">${ft.idx + 1 >= ft.qs.length ? '看結果' : '下一題'}</button></div>`;
 }
 function ftCardHtml(q, i, histMode) {
@@ -2057,7 +2066,7 @@ function ftCardHtml(q, i, histMode) {
   return `<div class="card"><div class="q-head"><span class="tag">Mode: ${esc(q.mode)}</span>
     <span class="tag">Level: ${q.level}</span>${q.status === 'pending' ? '<span class="tag">待考</span>' : ''}</div>
     ${optionsGlossHtml(opts, 0, fillBlank(q.q, opts[0]))}${sentenceAnswerHtml(fillBlank(q.q, opts[0]), '朗讀完整句', q.sentenceZh || sentenceZhOf(fillBlank(q.q, q.options ? q.options[0] : '')) || (String(q.mode||'').includes('核心') ? '' : q.zh))}
-    <div class="explain">💡 觀念解析<br>${esc(q.explain)}</div>
+    <div class="explain">觀念解析<br>${esc(q.explain)}</div>
     ${histMode ? `<div class="btn-row"><button onclick="ftRemove(${i})">移除錯題</button>
       <button onclick="ftTogglePending(${i})">${q.status === 'pending' ? '取消待考' : '歸為待考'}</button></div>` : ''}
     </div>`;
@@ -2101,7 +2110,7 @@ function renderSwiper(host) {
     正式測驗無改錯題型，本單元為輔助；「核心詞例句用字」練 Part 5/6 選詞，優先於純文法句。</p>
     <div class="game-params">
       <label>⏱️ 每題作答時間 <select id="swSec"><option>3</option><option selected>5</option><option>8</option><option>12</option></select> 秒</label>
-      <label>📝 本回題數 <select id="swCount"><option>10</option><option selected>20</option><option>30</option></select></label>
+      <label>本回題數 <select id="swCount"><option>10</option><option selected>20</option><option>30</option></select></label>
       <label>來源 <select id="swSource">
         <option value="core">核心詞例句用字（核心詞整合）</option>
         <option value="orig">原創文法句 60</option>
@@ -2134,7 +2143,7 @@ function swNext() {
   document.getElementById('swArea').innerHTML = `
     <div class="q-head" style="margin-top:16px"><span class="tag">Level: ${s.level}</span>
     <span>第 ${sw.idx + 1} / ${sw.qs.length} 句 · 答對 ${sw.correct} · 連對 ${sw.streak}</span>
-    <span class="timer">⏱ <span id="swTimer">${sw.sec}</span> 秒</span></div>
+    <span class="timer"><span id="swTimer">${sw.sec}</span> 秒</span></div>
     <div class="progress-track" style="margin:10px 0"><div class="progress-fill" id="swBar" style="width:100%"></div></div>
     <div class="swipe-card" id="swCard"><p class="question" style="font-size:22px;text-align:center">${esc(s.s)}</p>
     <p class="muted small" style="text-align:center">← 左滑：有文法錯誤　·　右滑：文法正確 →</p></div>
@@ -2172,7 +2181,7 @@ function swPick(v) {
   const card = document.getElementById('swCard');
   if (card) card.classList.add(ok ? 'swipe-ok' : 'swipe-bad');
   document.getElementById('swExplain').innerHTML = `
-    <div class="explain"><b>${v === null ? '⏱ 漏答（視同錯誤）' : ok ? '✓ 答對' : '✗ 答錯'}。</b>
+    <div class="explain"><b>${v === null ? '漏答（視同錯誤）' : ok ? '✓ 答對' : '✗ 答錯'}。</b>
     此句${s.ok ? '文法正確' : '有文法錯誤'}。${esc(s.explain)}
     ${sentenceAnswerHtml(s.s, s.ok ? '朗讀整句' : '朗讀原句（有錯誤）')}</div>
     <div class="btn-row"><button class="btn-primary" onclick="sw.idx++;swNext()">${sw.idx + 1 >= sw.qs.length ? '看結果' : '下一句'}</button></div>`;
@@ -2246,7 +2255,7 @@ function dictationPool(mode) {
 }
 function renderDictation(host) {
   const root = host || main;
-  root.innerHTML = `<div class="card"><h2>🎧 聽寫模式</h2>
+  root.innerHTML = `<div class="card"><h2>聽寫模式</h2>
     <p class="muted">聽例句或單字，打字寫下來。比對會忽略大小寫與標點，縮寫（don't / do not）與數字寫法（twenty / 20、$50 / fifty dollars）都算對。</p>
     ${voiceControlsHtml()}
     <div class="btn-row">
@@ -2271,9 +2280,9 @@ function dictNext(autoPlay) {
     <span>已完成 ${dict.done} 題 · 答對 ${dict.correct} · 連對 ${dict.streak}</span></div>
     <div class="dict-card">
       <div class="btn-row" style="justify-content:center;margin-top:0">
-        <button class="btn-primary" onclick="speak(dictCurrent().text)">🔊 播放</button>
-        <button onclick="speak(dictCurrent().text, 0.6)">🐢 慢速重播</button>
-        <button onclick="dictHint()">💡 提示</button>
+        <button class="btn-primary" onclick="speak(dictCurrent().text)">${SPEAK_ICON} 播放</button>
+        <button onclick="speak(dictCurrent().text, 0.6)">慢速重播</button>
+        <button onclick="dictHint()">提示</button>
       </div>
       <p class="muted small" id="dictHint" style="text-align:center">共 ${words.length} 個字</p>
       <textarea id="dictInput" class="dict-input" rows="2" placeholder="在這裡打你聽到的英文…" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
@@ -2395,7 +2404,7 @@ function renderStats(host) {
     .map(([t, n]) => ({ label: ACTIVITY_LABELS[t] || t, correct: n, total: Math.max(1, totalAll) }));
   root.innerHTML = `
   <div class="stat-row">
-    <div class="stat"><div class="num">🔥 ${streak} 天</div><div class="label">連續學習天數</div></div>
+    <div class="stat"><div class="num">${streak} 天</div><div class="label">連續學習天數</div></div>
     <div class="stat"><div class="num">${todayTotal}</div><div class="label">今日練習動作</div></div>
     <div class="stat"><div class="num">${totalAll}</div><div class="label">累計練習動作</div></div>
   </div>
@@ -2411,9 +2420,9 @@ function renderStats(host) {
   <div class="card"><h2>進度備份與匯出</h2>
     <p class="muted">進度只存在這台裝置的瀏覽器。換裝置或清瀏覽器資料前，先匯出備份。</p>
     <div class="btn-row">
-      <button class="btn-primary" onclick="exportProgress()">⬇ 匯出進度 JSON</button>
-      <label class="btn-like">⬆ 匯入進度 JSON<input type="file" accept=".json,application/json" hidden onchange="importProgressFile(this)"></label>
-      <button onclick="exportAnki()">🃏 匯出 Anki CSV（單字＋片語）</button>
+      <button class="btn-primary" onclick="exportProgress()">匯出進度 JSON</button>
+      <label class="btn-like">匯入進度 JSON<input type="file" accept=".json,application/json" hidden onchange="importProgressFile(this)"></label>
+      <button onclick="exportAnki()">匯出 Anki CSV（單字＋片語）</button>
     </div>
     <p class="muted small">Anki CSV 欄位為 Front / Back / Tags，匯入 Anki 時對應到卡片正反面即可。</p>
   </div>`;
@@ -2431,7 +2440,7 @@ if (window.__vuePages) { views.dictation = window.__vuePages.renderDictation; vi
     const b = document.createElement('button');
     b.type = 'button'; b.dataset.view = view; b.textContent = label;
     b.onclick = () => go(view);
-    (document.getElementById(view === 'stats' ? 'navPanelAnalysis' : 'navPanelPractice') || nav).appendChild(b);
+    (document.getElementById(view === 'stats' ? 'navPanelFeatures' : 'navPanelPractice') || nav).appendChild(b);
   });
 })();
 (function wrapHome() {
@@ -2447,7 +2456,7 @@ function updateStreakPill() {
   const log = store.get('activityLog', {});
   const streak = computeStreak(log, localDateKey());
   const todayTotal = (log[localDateKey()] || {}).total || 0;
-  el.textContent = '🔥 連續 ' + streak + ' 天';
+  el.textContent = '連續 ' + streak + ' 天';
   el.title = '今日已練習 ' + todayTotal + ' 次';
 }
 updateStreakPill();
@@ -2552,14 +2561,14 @@ function renderShadowing(host) {
   shadow = { pool, idx: 0, done: 0, heard: '', score: null };
   const recOk = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder);
   const srOk = !!(window.SpeechRecognition || window.webkitSpeechRecognition);
-  root.innerHTML = `<div class="card"><h2>🗣️ 跟讀練習</h2>
+  root.innerHTML = `<div class="card"><h2>跟讀練習</h2>
     <p class="muted">先聽原句，再錄下自己的聲音對照，或用語音辨識粗評聽懂率。錄音只存在這台裝置的記憶體，離開頁面即釋放，不上傳、不保存。</p>
     ${voiceControlsHtml()}
     ${recOk ? '' : '<p class="explain">此瀏覽器不支援錄音（MediaRecorder），跟讀錄音無法使用；仍可播放原句練習，建議改用 Chrome / Edge。</p>'}
     ${srOk ? '<p class="muted small">語音辨識由瀏覽器服務處理（非本站伺服器），結果為粗評，不是精準發音評分。</p>'
            : '<p class="muted small">此瀏覽器不支援語音辨識粗評，建議使用 Chrome / Edge；錄音對照不受影響。</p>'}
     <div id="shadowArea"></div></div>
-  <div class="card"><h2>✍️ 匯入自有句子</h2>
+  <div class="card"><h2>匯入自有句子</h2>
     <p class="muted">貼上工作郵件、會議用語，一行一句；中文翻譯選填，用 Tab 或 | 分隔。自有句子會進入跟讀與聽寫題池，存在本機瀏覽器（上限 ${CUSTOM_LIMIT} 句、每句 ${CUSTOM_MAX_LEN} 字元）。</p>
     <textarea id="customInput" class="dict-input" rows="4" placeholder="Please review the attached report. | 請查看附件報告。&#10;Let's schedule a follow-up meeting next week."></textarea>
     <div class="btn-row"><button class="btn-primary" id="customAddBtn">加入句子</button>
@@ -2586,10 +2595,10 @@ function shadowNext(autoPlay) {
       <p class="shadow-sentence">${esc(cur.text)}</p>
       <p class="muted" style="text-align:center">${esc(cur.zh)}</p>
       <div class="btn-row" style="justify-content:center">
-        <button class="btn-primary" id="shadowPlayBtn">🔊 播放原句</button>
-        <button id="shadowSlowBtn">🐢 慢速</button>
-        ${recOk ? '<button id="shadowRecBtn">🎙️ 開始錄音</button>' : ''}
-        ${srOk ? '<button id="shadowSrBtn">🎤 語音辨識粗評</button>' : ''}
+        <button class="btn-primary" id="shadowPlayBtn">${SPEAK_ICON} 播放原句</button>
+        <button id="shadowSlowBtn">慢速</button>
+        ${recOk ? '<button id="shadowRecBtn">開始錄音</button>' : ''}
+        ${srOk ? '<button id="shadowSrBtn">語音辨識粗評</button>' : ''}
         <button id="shadowNextBtn">下一句 →</button>
       </div>
       <div id="shadowResult"></div>
@@ -2627,12 +2636,12 @@ async function toggleShadowRecording() {
     shadowChunks = [];
     shadow.done++; logActivity('shadowing');
     const b = document.getElementById('shadowRecBtn');
-    if (b) b.textContent = '🎙️ 重新錄音';
+    if (b) b.textContent = '重新錄音';
     document.getElementById('shadowResult').innerHTML = `
       <div class="explain"><b>錄好了，交替對照聽聽看：</b>
       <div class="btn-row" style="justify-content:center">
         <button id="shadowMineBtn">▶ 我的錄音</button>
-        <button id="shadowCompareBtn">🔁 原句 → 我的錄音</button>
+        <button id="shadowCompareBtn">原句 → 我的錄音</button>
       </div>
       <audio id="shadowPlayer" controls src="${shadowBlobUrl}" style="width:100%;margin-top:8px"></audio></div>`;
     document.getElementById('shadowMineBtn').addEventListener('click', () => {
@@ -2660,7 +2669,7 @@ function startShadowRecognition() {
   rec.lang = accent === 'random' ? 'en-US' : accent;
   rec.interimResults = false; rec.maxAlternatives = 1;
   const btn = document.getElementById('shadowSrBtn');
-  if (btn) btn.textContent = '🎤 聆聽中…請跟讀';
+  if (btn) btn.textContent = '聆聽中…請跟讀';
   rec.onresult = e => {
     const heard = e.results[0][0].transcript;
     const score = speechScore(cur.text, heard);
@@ -2677,7 +2686,7 @@ function startShadowRecognition() {
     document.getElementById('shadowResult').innerHTML =
       `<div class="explain">語音辨識無法使用（${esc(e.error || 'error')}）。請確認麥克風權限與網路，建議使用 Chrome / Edge；錄音對照不受影響。</div>`;
   };
-  rec.onend = () => { shadowRecognition = null; const b = document.getElementById('shadowSrBtn'); if (b) b.textContent = '🎤 語音辨識粗評'; };
+  rec.onend = () => { shadowRecognition = null; const b = document.getElementById('shadowSrBtn'); if (b) b.textContent = '語音辨識粗評'; };
   try { rec.start(); } catch (e) { rec.onerror({ error: 'start-failed' }); }
 }
 /* ----- 自有句子管理 ----- */
@@ -2729,7 +2738,7 @@ if (window.__vuePages) views.shadowing = window.__vuePages.renderShadowing;
 
 window.__studyTest = { normalizeDictation, dictationDiff, dictDiffHtml, computeStreak, csvCell, ankiCsv, localDateKey, parseCustomSentences, sanitizeCustomSentences, speechScore };
 /* ===== 階段 #23：生字本獨立頁 / 持久化修復 / 全選項發音翻譯 ===== */
-const APP_VERSION = 'v2027.01.02-52';
+const APP_VERSION = 'v2027.01.02-53';
 const SAVE_FAIL_MSG = '無法儲存到生字本：瀏覽器未開放本機儲存或空間已滿（例如無痕模式），請關閉無痕模式或清理空間後再試。';
 /* 補充詞彙表：只收本站題庫實際出現、詞庫/片語庫未命中的選項詞形。
    錯誤形式/錯誤搭配干擾項明確標示，不當正確單字教、不給加入生字本。 */
@@ -2830,7 +2839,7 @@ function saveWordBtnHtml(g, example) {
   return `<button type="button" class="speak-btn save-word-btn${saved ? ' saved' : ''}" data-word="${esc(encodeURIComponent(g.word))}" data-example="${esc(encodeURIComponent(example || g.example || ''))}" onclick="toggleSavedWord(event,this)">${saved ? '✓ 已在生字本' : '＋ 加入生字本'}</button>`;
 }
 function speakBtnHtml(text, label) {
-  return `<button type="button" class="speak-btn word-speak" title="${esc(label || '單字發音')}" aria-label="聽 ${esc(text)} 發音" data-word="${esc(encodeURIComponent(text))}" onclick="speakWordBtn(event,this)">🔊</button>`;
+  return `<button type="button" class="speak-btn word-speak" title="${esc(label || '單字發音')}" aria-label="聽 ${esc(text)} 發音" data-word="${esc(encodeURIComponent(text))}" onclick="speakWordBtn(event,this)">${SPEAK_ICON}</button>`;
 }
 function answerWordHtml(raw, example) {
   const g = glossOption(raw);
@@ -2926,15 +2935,15 @@ function renderWordbook() {
     <p class="muted small">生字保存在這台裝置這個網址的瀏覽器（localStorage）；換裝置、換網址或清瀏覽器資料不會自動同步，重要詞組請定期匯出備份。</p>
     <div class="btn-row">
       ${saved.length ? '<button class="btn-primary" onclick="startWordbookSrs()">開始複習生字本</button>' : ''}
-      <button onclick="exportWordbookAnki()">🃏 匯出 Anki CSV（生字本）</button>
-      <button onclick="exportProgress()">⬇ 匯出進度 JSON（含生字本）</button>
-      <label class="btn-like">⬆ 匯入進度 JSON<input type="file" accept=".json,application/json" hidden onchange="importProgressFile(this)"></label>
+      <button onclick="exportWordbookAnki()">匯出 Anki CSV（生字本）</button>
+      <button onclick="exportProgress()">匯出進度 JSON（含生字本）</button>
+      <label class="btn-like">匯入進度 JSON<input type="file" accept=".json,application/json" hidden onchange="importProgressFile(this)"></label>
     </div><div id="srsArea"></div></div>
     ${saved.length ? `<div class="card"><table><tr><th>單字</th><th>詞性 / 釋義</th><th>例句</th><th></th></tr>
       ${saved.map((w, i) => `<tr><td><b>${esc(w.word)}</b></td>
         <td>${(w.pos || wordPos(w)) ? esc(w.pos || wordPos(w)) + '<br>' : ''}${esc(w.zh)}</td>
         <td>${w.example ? sentenceAnswerHtml(w.example, '朗讀例句') : ''}</td>
-        <td><button class="speak-btn word-speak" title="單字發音" onclick="speak(savedWordList()[${i}].word)">🔊</button>
+        <td><button class="speak-btn word-speak" title="單字發音" onclick="speak(savedWordList()[${i}].word)">${SPEAK_ICON}</button>
         <button class="speak-btn" onclick="removeWordbook(${i})">移除</button></td></tr>`).join('')}
       </table></div>`
     : '<div class="card"><p class="muted">尚無生字。快速衝刺或模擬試題解答後點選項旁的「＋ 加入生字本」，或在單字卡反面的同義詞／反義詞旁點「＋」，就會收進來。</p></div>'}`;
@@ -3138,7 +3147,7 @@ function renderScreening() {
   const q = screening.qs[screening.idx];
   area.innerHTML = `<p class="muted">快篩 ${screening.idx+1}/${screening.qs.length} · ${q.kind}</p>
     <p class="question">${esc(q.prompt)}</p>
-    ${q.speakText ? `<div class="btn-row"><button class="btn-primary" onclick="speak(screening.qs[screening.idx].speakText)">🔊 播放問題</button></div>` : ''}
+    ${q.speakText ? `<div class="btn-row"><button class="btn-primary" onclick="speak(screening.qs[screening.idx].speakText)">${SPEAK_ICON} 播放問題</button></div>` : ''}
     ${q.options.map((o,j)=>`<button class="opt" onclick="answerScreening(${j})"><span class="letter">${'ABCD'[j]}</span>${esc(o)}</button>`).join('')}`;
   if (q.speakText) speak(q.speakText);
 }
@@ -3227,7 +3236,7 @@ function renderPlan(host) {
       ${planTodayHtml(plan)}</div>
     <div class="card"><h2>週檢核與出口門檻</h2>
       <p class="muted">階段 ${plan.stage}（${stage.band} ${stage.name}）· ${esc(stage.goal)}${plan.targetDate ? ' · 目標日期 ' + esc(plan.targetDate) : ''}</p>
-      <ul>${checks.map(([label,ok])=>`<li>${ok?'✅':'⬜'} ${esc(label)}</li>`).join('')}</ul>
+      <ul>${checks.map(([label,ok])=>`<li>${ok?'✓':'○'} ${esc(label)}</li>`).join('')}</ul>
       <div class="explain"><b>建議：</b>${esc(sug.text)}</div>
       <div class="btn-row">
         ${sug.kind==='up' ? `<button class="btn-primary" onclick="changePlanStage('${plan.stage==='A'?'B':'C'}')">確認升階</button>` : ''}
@@ -3242,7 +3251,7 @@ function renderPlan(host) {
       ${r.pausedUntil && localDateKey() <= r.pausedUntil ? `<p class="muted">已暫停至 ${esc(r.pausedUntil)}。</p>` : ''}
       <div class="btn-row">
         <button onclick="enableBrowserReminder()">開啟瀏覽器通知${r.browser?'（已開啟）':''}</button>
-        <button onclick="exportPlanIcs()">⬇ 匯出 .ics 行事曆</button>
+        <button onclick="exportPlanIcs()">匯出 .ics 行事曆</button>
         <button onclick="pauseReminder(7)">暫停 7 天</button>
         <button onclick="setReminder({enabled:false,browser:false,pausedUntil:''})">完全關閉提醒</button>
       </div></div>
@@ -3273,7 +3282,7 @@ function resetPlan() { if (!confirm('確定重設計畫？今日任務與攻略�
 views.plan = renderPlan;
 if (window.__vuePages) views.plan = window.__vuePages.renderPlan;
 (function addPlanNav() {
-  const panel = document.getElementById('navPanelLearn'); if (!panel || document.querySelector('#nav [data-view="plan"]')) return;
+  const panel = document.getElementById('navPanelFeatures'); if (!panel || document.querySelector('#nav [data-view="plan"]')) return;
   const b=document.createElement('button'); b.type='button'; b.dataset.view='plan'; b.textContent='學習計畫';
   b.onclick=()=>go('plan'); panel.prepend(b);
 })();
@@ -3284,9 +3293,9 @@ if (window.__vuePages) views.plan = window.__vuePages.renderPlan;
     orig();
     const plan = studyPlan();
     const html = plan
-      ? `<div class="card"><h2>📅 今日任務（階段 ${plan.stage} ${PLAN_STAGES[plan.stage].band}）</h2>${planTodayHtml(plan)}
+      ? `<div class="card"><h2>今日任務（階段 ${plan.stage} ${PLAN_STAGES[plan.stage].band}）</h2>${planTodayHtml(plan)}
          <div class="btn-row"><button onclick="go('plan')">計畫與提醒設定</button></div></div>`
-      : `<div class="card"><h2>📅 分階段學習計畫</h2>
+      : `<div class="card"><h2>分階段學習計畫</h2>
          <p class="muted">300–500／500–700／700–900 三階段，含練習攻略與提醒。不承諾分數，先看誠實預期再決定。</p>
          <div class="btn-row"><button class="btn-primary" onclick="go('plan')">看計畫與預期成果</button></div></div>`;
     (document.getElementById('homeToday')||main).insertAdjacentHTML('beforeend', html);
