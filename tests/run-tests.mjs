@@ -76,5 +76,7 @@ ok('vue vocab/phrases wired with fallback', app.includes('renderVocab') && app.i
 ok('vue vocab/phrases pages exist', existsSync(join(appDir,'src/pages/VocabPage.vue')) && existsSync(join(appDir,'src/pages/PhrasesPage.vue')));
 ok('vue wrong/wordbook/plan pages exist', existsSync(join(appDir,'src/pages/WrongPage.vue')) && existsSync(join(appDir,'src/pages/WordbookPage.vue')) && existsSync(join(appDir,'src/pages/PlanPage.vue')));
 ok('vue wrong/wordbook/plan wired with fallback', app.includes('renderWrong') && app.includes('function renderWrong()') && app.includes('function renderWordbook()') && app.includes('function renderPlan(host)'));
+ok('vue engine pages exist', ['Test','Dictation','Shadowing','Game','FastTrack','Swiper','Stats'].every(n => existsSync(join(appDir,'src/pages/'+n+'Page.vue'))));
+ok('vue engine pages wired with fallback', app.includes('function renderTestSetup(host)') && app.includes('function renderDictation(host)') && app.includes('function renderShadowing(host)'));
 console.log(`tests: ${pass} pass, ${fail} fail`);
 process.exit(fail ? 1 : 0);

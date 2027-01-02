@@ -115,3 +115,13 @@ test('vue wrong/wordbook/plan pages', async ({ page }) => {
   await page.goto('/#plan');
   await expect(page.locator('[data-vue-page="plan"]')).toContainText('選擇你的階段');
 });
+
+test('vue test/dictation/shadowing/game/fasttrack/swiper/stats pages', async ({ page }) => {
+  for (const [hash, text] of [['test','模擬試題'],['dictation','聽寫模式'],['shadowing','跟讀練習'],['game','單字快答遊戲'],['fasttrack','快速衝刺'],['swiper','語法快手'],['stats','連續學習天數']] as const) {
+    await page.goto('/#' + hash);
+    await expect(page.locator(`[data-vue-page="${hash}"]`)).toContainText(text);
+  }
+  await page.goto('/#dictation');
+  await page.getByRole('button', { name: '例句聽寫' }).click();
+  await expect(page.locator('#dictArea')).not.toBeEmpty();
+});

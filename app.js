@@ -57,7 +57,7 @@ function voiceControlsHtml(opts) {
     <p class="muted small">口音與語速全站共用並自動保存；若瀏覽器無該口音語音，會改用預設英文語音。</p>
   </div>`;
 }
-function setShuffle(v) { shuffleOptions = v; store.set('shuffleOptions', v); renderTestSetup(); }
+function setShuffle(v) { shuffleOptions = v; store.set('shuffleOptions', v); views.test(); }
 function enVoices() {
   if (!('speechSynthesis' in window)) return [];
   return speechSynthesis.getVoices().filter(v => /^en([-_]|$)/i.test(v.lang || ''));
@@ -553,14 +553,15 @@ function renderGuides() {
 /* ---------- 模擬試題 ---------- */
 let test = null;
 let answerMode = store.get('answerMode', 'practice');
-function setAnswerMode(m) { answerMode = m; store.set('answerMode', m); renderTestSetup(); }
-function renderTestSetup() {
+function setAnswerMode(m) { answerMode = m; store.set('answerMode', m); views.test(); }
+function renderTestSetup(host) {
+  const root = host || main;
   const sets = [
     { id: 1, name: '第一回', qs: D.questions },
     { id: 2, name: '第二回', qs: D.questions2 || [] }
   ].filter(x => x.qs.length);
   const parts = [...new Set(allQuestions().map(q => q.part))].sort();
-  main.innerHTML = `<div class="card"><h2>模擬試題</h2>
+  root.innerHTML = `<div class="card"><h2>模擬試題</h2>
     <p class="muted">選擇練習方式。作答時一次一題，可用答題卡跳題、星號標記；遇到生字可選取文字查詞並加入生字本。錯題自動進錯題本。</p>
     <h3 style="margin-top:16px">解答方式</h3>
     <div class="btn-row">
@@ -1546,9 +1547,10 @@ function filterRoots() {
 
 /* ---------- 小遊戲 ---------- */
 let game = null;
-function renderGame() {
+function renderGame(host) {
+  const root = host || main;
   const excluded = store.get('gameExcluded', []);
-  main.innerHTML = `<div class="card"><h2>單字快答遊戲</h2>
+  root.innerHTML = `<div class="card"><h2>單字快答遊戲</h2>
     <p class="muted">答對的單字自動退出題池（已排除 ${excluded.length} 詞），
     題池越練越精準；答對 +10 分、連對加分，超時視同答錯。題池即 核心詞庫本體。</p>
     <div class="game-params">
@@ -1566,7 +1568,7 @@ function renderGame() {
     ${levelFilterHtml(D.vocab.flatMap(v => v.words))}
     ${voiceControlsHtml({ feedback: true })}
     <div class="btn-row"><button class="btn-primary" onclick="startGame()">開始遊戲</button>
-    ${excluded.length ? `<button onclick="localStorage.removeItem('gameExcluded');renderGame()">重置題池（還原 ${excluded.length} 詞）</button>` : ''}
+    ${excluded.length ? `<button onclick="localStorage.removeItem('gameExcluded');views.game()">重置題池（還原 ${excluded.length} 詞）</button>` : ''}
     </div><div id="gameArea"></div></div>`;
 }
 function gamePool(diff) {
@@ -1675,7 +1677,7 @@ function endGame(poolEmpty) {
         <button class="speak-btn word-speak" title="單字發音" onclick="speak('${esc(w.word).replace(/'/g, "\\'")}')">🔊</button></td>
         <td>${esc(w.zh)}</td><td>${sentenceAnswerHtml(w.example, '朗讀例句')}</td></tr>`).join('')}
       </table>` : '<p class="correct">全部答對，太強了！</p>'}
-    <div class="btn-row"><button class="btn-primary" onclick="renderGame()">再來一局（調整參數）</button>
+    <div class="btn-row"><button class="btn-primary" onclick="views.game()">再來一局（調整參數）</button>
     <button onclick="go('vocab')">去複習單字卡</button></div>`;
   game = null;
 }
@@ -1841,10 +1843,11 @@ document.addEventListener('touchend', () => {
 let ft = null;
 function ftWrongStore() { return store.get('ftWrong', []); }
 function allFastQuestions() { return [...FAST_Q, ...coreQuestions()]; }
-function renderFastTrack() {
+function renderFastTrack(host) {
+  const root = host || main;
   const modes = [...new Set(allFastQuestions().map(q => q.mode))];
   const hist = ftWrongStore();
-  main.innerHTML = `<div class="card"><h2>快速衝刺</h2>
+  root.innerHTML = `<div class="card"><h2>快速衝刺</h2>
     <p class="muted">限時連答，選完立刻看觀念解析；答錯自動進歷史錯題庫，可移除或歸為待考。</p>
     <div class="game-params">
       <label>Mode <select id="ftMode"><option value="">全部</option>${modes.map(m => `<option>${m}</option>`).join('')}</select></label>
@@ -1936,7 +1939,7 @@ function ftEnd() {
   const area = document.getElementById('ftArea');
   if (!area || !ft) return;
   area.innerHTML = `<div class="explain"><b>衝刺結束！</b>答對 ${ft.correct} / ${ft.qs.length} 題。</div>
-    <div class="btn-row"><button class="btn-primary" onclick="renderFastTrack()">再來一輪</button>
+    <div class="btn-row"><button class="btn-primary" onclick="views.fasttrack()">再來一輪</button>
     <button onclick="renderFtHistory()">歷史錯題庫</button></div>
     ${ft.wrong.length ? '<h3>本輪錯題</h3>' + ft.wrong.map((q, i) => ftCardHtml(q, i, false)).join('') : '<p class="correct">全部答對！</p>'}`;
   ft = null;
@@ -1963,8 +1966,9 @@ function ftRetryPending() {
 
 /* ---------- 語法快手 syntax-swiper ---------- */
 let sw = null;
-function renderSwiper() {
-  main.innerHTML = `<div class="card"><h2>語法快手 Syntax Swiper</h2>
+function renderSwiper(host) {
+  const root = host || main;
+  root.innerHTML = `<div class="card"><h2>語法快手 Syntax Swiper</h2>
     <p class="muted">訓練直覺反射：正確向右滑（或按 ✓），有錯誤向左滑（或按 ✗）。漏答視同錯誤！
     正式測驗無改錯題型，本單元為輔助；「核心詞例句用字」練 Part 5/6 選詞，優先於純文法句。</p>
     <div class="game-params">
@@ -2055,7 +2059,7 @@ function swEnd() {
   const area = document.getElementById('swArea');
   if (!area || !sw) return;
   area.innerHTML = `<div class="explain"><b>挑戰結束！</b>答對 ${sw.correct} / ${sw.qs.length} 句，最高連對 ${sw.best}。</div>
-    <div class="btn-row"><button class="btn-primary" onclick="renderSwiper()">再來一局</button></div>
+    <div class="btn-row"><button class="btn-primary" onclick="views.swiper()">再來一局</button></div>
     ${sw.wrong.length ? '<h3>答錯／漏答的句子</h3>' + sw.wrong.map(s =>
       `<div class="card"><span class="tag">Level: ${s.level}</span>
        <p>${s.ok ? '✓ 文法正確' : '✗ 有文法錯誤'}。${esc(s.explain)}</p>${sentenceAnswerHtml(s.s, s.ok ? '朗讀整句' : '朗讀原句（有錯誤）')}</div>`).join('')
@@ -2069,7 +2073,7 @@ const views = {
   wrong: renderWrong, scores: renderScores, guides: renderGuides
 };
 /* 階段2：攻略/字根/文法/成績改 Vue 元件渲染（bundle 載入失敗時自動 fallback 舊渲染） */
-if (window.__vuePages) { views.guides = window.__vuePages.renderGuides; views.roots = window.__vuePages.renderRoots; views.grammar = window.__vuePages.renderGrammar; views.scores = window.__vuePages.renderScores; views.vocab = window.__vuePages.renderVocab; views.phrases = window.__vuePages.renderPhrases; views.wrong = window.__vuePages.renderWrong; }
+if (window.__vuePages) { views.guides = window.__vuePages.renderGuides; views.roots = window.__vuePages.renderRoots; views.grammar = window.__vuePages.renderGrammar; views.scores = window.__vuePages.renderScores; views.vocab = window.__vuePages.renderVocab; views.phrases = window.__vuePages.renderPhrases; views.wrong = window.__vuePages.renderWrong; views.test = window.__vuePages.renderTest; views.game = window.__vuePages.renderGame; views.fasttrack = window.__vuePages.renderFastTrack; views.swiper = window.__vuePages.renderSwiper; }
 
 /* ===== 階段 #16：聽寫 / 學習統計 / 匯出匯入 / Anki（附加模組） ===== */
 function logActivity(type, n) {
@@ -2112,8 +2116,9 @@ function dictationPool(mode) {
     ...allPhrases().map(p => ({ text: p.example, zh: p.phrase + '：' + p.zh }))
   ].filter(x => x.text);
 }
-function renderDictation() {
-  main.innerHTML = `<div class="card"><h2>🎧 聽寫模式</h2>
+function renderDictation(host) {
+  const root = host || main;
+  root.innerHTML = `<div class="card"><h2>🎧 聽寫模式</h2>
     <p class="muted">聽例句或單字，打字寫下來。比對會忽略大小寫與標點，縮寫（don't / do not）與數字寫法（twenty / 20、$50 / fifty dollars）都算對。</p>
     ${voiceControlsHtml()}
     <div class="btn-row">
@@ -2242,7 +2247,8 @@ function ankiCsv() {
 function exportAnki() { downloadFile('office-english-anki.csv', ankiCsv(), 'text/csv;charset=utf-8'); }
 
 /* ----- 學習紀錄頁 ----- */
-function renderStats() {
+function renderStats(host) {
+  const root = host || main;
   const log = store.get('activityLog', {});
   const todayKey = localDateKey();
   const streak = computeStreak(log, todayKey);
@@ -2259,7 +2265,7 @@ function renderStats() {
   Object.values(log).forEach(d => Object.entries(d.byType || {}).forEach(([t, n]) => byType[t] = (byType[t] || 0) + n));
   const typeRows = Object.entries(byType).sort((a, b) => b[1] - a[1])
     .map(([t, n]) => ({ label: ACTIVITY_LABELS[t] || t, correct: n, total: Math.max(1, totalAll) }));
-  main.innerHTML = `
+  root.innerHTML = `
   <div class="stat-row">
     <div class="stat"><div class="num">🔥 ${streak} 天</div><div class="label">連續學習天數</div></div>
     <div class="stat"><div class="num">${todayTotal}</div><div class="label">今日練習動作</div></div>
@@ -2288,6 +2294,7 @@ function renderStats() {
 /* ----- 入口整合（導覽＋首頁） ----- */
 views.dictation = renderDictation;
 views.stats = renderStats;
+if (window.__vuePages) { views.dictation = window.__vuePages.renderDictation; views.stats = window.__vuePages.renderStats; }
 (function addNavEntries() {
   const nav = document.getElementById('nav');
   if (!nav) return;
@@ -2411,12 +2418,13 @@ function shadowSpeak(text, rate, onend) {
   if (onend) { u.onend = onend; u.onerror = onend; }
   speechSynthesis.speak(u);
 }
-function renderShadowing() {
+function renderShadowing(host) {
+  const root = host || main;
   const pool = shadowPool().sort(() => Math.random() - 0.5);
   shadow = { pool, idx: 0, done: 0, heard: '', score: null };
   const recOk = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder);
   const srOk = !!(window.SpeechRecognition || window.webkitSpeechRecognition);
-  main.innerHTML = `<div class="card"><h2>🗣️ 跟讀練習</h2>
+  root.innerHTML = `<div class="card"><h2>🗣️ 跟讀練習</h2>
     <p class="muted">先聽原句，再錄下自己的聲音對照，或用語音辨識粗評聽懂率。錄音只存在這台裝置的記憶體，離開頁面即釋放，不上傳、不保存。</p>
     ${voiceControlsHtml()}
     ${recOk ? '' : '<p class="explain">此瀏覽器不支援錄音（MediaRecorder），跟讀錄音無法使用；仍可播放原句練習，建議改用 Chrome / Edge。</p>'}
@@ -2580,6 +2588,7 @@ function clearCustomSentences() {
   renderCustomList();
 }
 views.shadowing = renderShadowing;
+if (window.__vuePages) views.shadowing = window.__vuePages.renderShadowing;
 (function addShadowNav() {
   const nav = document.getElementById('nav');
   if (!nav || nav.querySelector('[data-view="shadowing"]')) return;
@@ -2592,7 +2601,7 @@ views.shadowing = renderShadowing;
 
 window.__studyTest = { normalizeDictation, dictationDiff, dictDiffHtml, computeStreak, csvCell, ankiCsv, localDateKey, parseCustomSentences, sanitizeCustomSentences, speechScore };
 /* ===== 階段 #23：生字本獨立頁 / 持久化修復 / 全選項發音翻譯 ===== */
-const APP_VERSION = 'v2027.01.02-49';
+const APP_VERSION = 'v2027.01.02-50';
 const SAVE_FAIL_MSG = '無法儲存到生字本：瀏覽器未開放本機儲存或空間已滿（例如無痕模式），請關閉無痕模式或清理空間後再試。';
 /* 補充詞彙表：只收本站題庫實際出現、詞庫/片語庫未命中的選項詞形。
    錯誤形式/錯誤搭配干擾項明確標示，不當正確單字教、不給加入生字本。 */

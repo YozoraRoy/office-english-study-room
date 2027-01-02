@@ -11,7 +11,7 @@ const shellHost = document.getElementById('vue-shell');
 if (shellHost) createApp(AppShell).use(pinia).mount(shellHost);
 
 let pageApp: App | null = null;
-async function renderVuePage(path: '/guides' | '/roots' | '/grammar' | '/scores' | '/vocab' | '/phrases' | '/wrong' | '/wordbook' | '/plan') {
+async function renderVuePage(path: '/guides' | '/roots' | '/grammar' | '/scores' | '/vocab' | '/phrases' | '/wrong' | '/wordbook' | '/plan' | '/test' | '/dictation' | '/shadowing' | '/game' | '/fasttrack' | '/swiper' | '/stats') {
   const main = document.getElementById('main');
   if (!main) return;
   if (pageApp) { pageApp.unmount(); pageApp = null; }
@@ -32,4 +32,11 @@ async function renderVuePage(path: '/guides' | '/roots' | '/grammar' | '/scores'
   renderWrong: () => { void renderVuePage('/wrong'); },
   renderWordbook: () => { void renderVuePage('/wordbook'); },
   renderPlan: () => { void renderVuePage('/plan'); },
+  renderTest: () => { void renderVuePage('/test'); },
+  renderDictation: () => { void renderVuePage('/dictation'); },
+  renderShadowing: () => { void renderVuePage('/shadowing'); },
+  renderGame: () => { void renderVuePage('/game'); },
+  renderFastTrack: () => { void renderVuePage('/fasttrack'); },
+  renderSwiper: () => { void renderVuePage('/swiper'); },
+  renderStats: () => { void renderVuePage('/stats'); },
 };
