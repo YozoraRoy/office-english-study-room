@@ -109,5 +109,11 @@ ok('scene scan fix adapt/cancel/laptop', app.includes('remoteWork:adapt') && app
   ok('no garish theme gradient', !app.includes('#f15bb5') && !app.includes('theme-art-banner'));
   ok('D page css', css.includes('.d-page-head') && css.includes('.d-panel') && css.includes('grid-template-columns:repeat(3,1fr)'));
 }
+// 9 #plan 引導流程：設定卡在前、開始後帶到今日任務、非學習日有下一步
+ok('plan setup before expected', app.indexOf('三步建立你的計畫') > -1 && app.indexOf('三步建立你的計畫') < app.lastIndexOf('planExpectedHtml()'));
+ok('plan agree guides to today', app.includes('計畫已建立') && app.includes('focusPlanToday') && app.includes('id="planTodayCard"'));
+ok('plan non-learning-day next step', app.includes('現在開始第一個任務') && app.includes('addTodayToPlanDays') && app.includes('planNextLearningDay'));
+ok('plan screening result preserved', app.includes('下一步：確認每日時間與學習日'));
+ok('plan overdue only if existed', app.includes('plan.startDate <= k'));
 console.log(`tests: ${pass} pass, ${fail} fail`);
 process.exit(fail ? 1 : 0);
