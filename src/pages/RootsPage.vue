@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
+import PageHead from '../components/PageHead.vue';
 import { filterRoots, useProgressStore } from '../stores/progress';
 const w = window as unknown as Record<string, any>;
 const progress = useProgressStore();
@@ -22,11 +23,11 @@ function toggle(r: string[]) {
 }
 </script>
 <template>
-  <div data-vue-page="roots" class="card">
-    <h2>字根心智圖（{{ roots.length }} 組）</h2>
+  <div data-vue-page="roots">
+    <PageHead eyebrow="學習 · 字根" :title="'字根心智圖（' + roots.length + ' 組）'" sub="點字根卡展開衍生字並標記已學，來源語言標示幫助記憶錨點；標「核心」的例詞優先記。" />
+    <div class="card">
     <div class="trio"><span>總數 <b>{{ roots.length }}</b></span><span>待複習 <b>{{ roots.length - seenN }}</b></span><span>Mastery <b>{{ pct }}%</b></span></div>
     <div class="progress-track"><div class="progress-fill" :style="{ width: pct + '%' }"></div></div>
-    <p class="muted">點字根卡展開衍生字並標記已學；來源語言標示幫助記憶錨點。標「核心」的例詞屬核心詞庫，優先記。</p>
     <div v-html="badge"></div>
     <div class="btn-row"><button :class="{ 'btn-primary': onlyCore }" @click="onlyCore = !onlyCore">{{ onlyCore ? '顯示全部字根' : '只看含 核心例詞的字根' }}</button></div>
     <input type="search" id="rootSearch" v-model="keyword" placeholder="搜尋字根、含義或例詞…">
@@ -39,5 +40,6 @@ function toggle(r: string[]) {
       </div>
       <p v-if="!shown.length" class="muted">查無符合的字根。</p>
     </div>
+  </div>
   </div>
 </template>

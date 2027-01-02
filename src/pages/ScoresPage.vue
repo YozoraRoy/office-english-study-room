@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
+import PageHead from '../components/PageHead.vue';
 import { useProgressStore, type ScoreRecord } from '../stores/progress';
 // 階段2 下一批：成績分析頁元件化。只讀既有 scores key（格式凍結），
 // 圖表與弱點判定沿用舊 renderScores 口徑；bundle 失敗時 fallback 舊渲染。
@@ -33,8 +34,9 @@ const barPct = (r: { correct: number; total: number }) => r.total ? Math.round(r
 function goTest() { if (typeof w.go === 'function') w.go('test'); }
 </script>
 <template>
-  <div data-vue-page="scores" class="card">
-    <h2>成績分析</h2>
+  <div data-vue-page="scores">
+    <PageHead eyebrow="分析 · 成績" title="成績分析" sub="歷次正確率與各 Part 弱點一目了然，知道下一回先加強哪裡。" />
+    <div class="card">
     <template v-if="!scores.length">
       <p class="muted">尚無紀錄。完成一回模擬試題後，這裡會顯示歷次成績與各 Part 弱點。</p>
       <div class="btn-row"><button class="btn-primary" @click="goTest">去做模擬試題</button></div>
@@ -78,5 +80,6 @@ function goTest() { if (typeof w.go === 'function') w.go('test'); }
         </table>
       </div>
     </template>
+  </div>
   </div>
 </template>

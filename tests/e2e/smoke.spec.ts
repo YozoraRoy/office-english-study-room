@@ -140,3 +140,15 @@ test('redesign D home and top nav', async ({ page }) => {
   await expect(page.locator('#nav button[data-view="plan"]')).toHaveCount(1);
   await expect(page.locator('.topbar')).toContainText('開始學習');
 });
+
+test('D page heads on function pages', async ({ page }) => {
+  for (const hash of ['vocab','phrases','grammar','guides','roots','wrong','wordbook','plan','scores','test','dictation','shadowing','game','fasttrack','swiper','stats']) {
+    await page.goto('/#' + hash);
+    await expect(page.locator('.d-page-head .d-page-title')).toBeVisible();
+  }
+  await page.goto('/#vocab');
+  await expect(page.locator('.d-theme-card .d-icon-tile').first()).toBeVisible();
+  await expect(page.locator('.d-panel')).toContainText('今日到期');
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(overflow).toBeLessThanOrEqual(1);
+});

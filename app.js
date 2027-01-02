@@ -6,6 +6,14 @@ const store = {
   set(k, v) { try { const s = JSON.stringify(v); localStorage.setItem(k, s); return localStorage.getItem(k) === s; } catch (e) { return false; } }
 };
 function esc(s) { return String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+/* 改版 D 功能頁統一頁首（與首頁同一視覺語言，桌面優先） */
+function pageHeadHtml(eyebrow, title, sub) {
+  return `<header class="d-page-head"><span class="d-page-eyebrow">${esc(eyebrow)}</span><h1 class="d-page-title">${esc(title)}</h1>${sub ? `<p class="d-page-sub">${esc(sub)}</p>` : ''}</header>`;
+}
+const ICON_TINTS = ['t-blue','t-amber','t-rose','t-emerald','t-violet','t-orange'];
+function iconTileHtml(name, i) {
+  return `<span class="d-icon-tile ${ICON_TINTS[Math.abs(i || 0) % ICON_TINTS.length]}" aria-hidden="true">${lucideIcon(name)}</span>`;
+}
 function fmt(s) { return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); }
 function today() { return new Date().toISOString().slice(0, 10); }
 /* 聽力口音：美/英/澳/加 + 隨機，依瀏覽器可用 voices 挑選 */
@@ -548,8 +556,7 @@ function goGuide(part, skill) {
 }
 function renderGuides() {
   const guides = D.guides || [];
-  main.innerHTML = `<div class="card"><h2>解題攻略</h2>
-    <p class="muted">原創技巧拆解：聽力 Part 1–4 與閱讀 Part 5、7。做完題目後，解析下方可一鍵跳回對應步驟複習；每篇攻略下方也可直接開始該 Part 練習。</p>
+  main.innerHTML = pageHeadHtml('學習 · 攻略','解題攻略','原創技巧拆解：聽力 Part 1–4 與閱讀 Part 5、7。解析下方可一鍵跳回對應步驟，每篇攻略也可直接開始該 Part 練習。') + `<div class="card">
     ${coreBadgeHtml(JSON.stringify(guides), '攻略文本')}${coreChipsHtml(JSON.stringify(guides), 16)}</div>` +
     guides.map(g => `<div class="card"><h2>${esc(g.title)}</h2><p>${esc(g.intro)}</p>
       <div class="btn-row"><button class="btn-primary" onclick="startGuidePractice(${g.part})">做 Part ${g.part} 練習</button></div>
@@ -570,8 +577,7 @@ function renderTestSetup(host) {
     { id: 2, name: '第二回', qs: D.questions2 || [] }
   ].filter(x => x.qs.length);
   const parts = [...new Set(allQuestions().map(q => q.part))].sort();
-  root.innerHTML = `<div class="card"><h2>模擬試題</h2>
-    <p class="muted">選擇練習方式。作答時一次一題，可用答題卡跳題、星號標記；遇到生字可選取文字查詞並加入生字本。錯題自動進錯題本。</p>
+  root.innerHTML = pageHeadHtml('練習 · 模擬試題','模擬試題','一次一題作答，可用答題卡跳題、星號標記；遇到生字可選取查詞加入生字本，錯題自動進錯題本。') + `<div class="card">
     <h3 style="margin-top:16px">解答方式</h3>
     <div class="btn-row">
       <button class="${answerMode === 'practice' ? 'btn-primary' : ''}" onclick="setAnswerMode('practice')">練習模式（做一題立刻看解答）</button>
@@ -793,32 +799,19 @@ function byLevel(pool){return levelFilter?pool.filter(w=>w.level===levelFilter):
 /* ---------- 單字卡附圖（issue #9）----------
    各主題一張原創 SVG 情境圖（程式生成、無外部素材）＋每字圖示。
    圖示先依詞義關鍵字對應，未命中用主題圖示，確保 核心字彙全覆蓋。 */
-const THEME_ART=[
- ['book-open','#f6c453','#e67e22','核心詞彙'],['link','#7fb3d5','#1d6fb8','常用片語'],
- ['folder-open','#a3b18a','#588157','辦公行政'],['users','#f4a261','#e76f51','人事管理'],
- ['wallet','#90be6d','#43aa8b','財務會計'],['building','#8ecae6','#219ebc','房屋地產'],
- ['plane','#90e0ef','#0077b6','商務旅行'],['megaphone','#ffafcc','#c9184a','市場行銷'],
- ['factory','#adb5bd','#495057','研發生產'],['truck','#ffd166','#f77f00','採購物流'],
- ['laptop','#bdb2ff','#5a189a','技術電腦'],['bell-ring','#ffc8dd','#ff5d8f','客戶服務'],
- ['scale','#ced4da','#343a40','合約法律'],['handshake','#95d5b2','#2d6a4f','會議談判'],
- ['landmark','#a9d6e5','#014f86','政府政策'],['utensils','#ffb703','#fb8500','餐飲美食'],
- ['heart-pulse','#99e2b4','#40916c','醫療健康'],['tent','#f15bb5','#9b5de5','活動展覽'],
- ['shopping-bag','#fee440','#f15bb5','購物零售']];
+const THEME_ART=[['book-open','核心詞彙'],['link','常用片語'],['folder-open','辦公行政'],['users','人事管理'],['wallet','財務會計'],['building','房屋地產'],['plane','商務旅行'],['megaphone','市場行銷'],['factory','研發生產'],['truck','採購物流'],['laptop','技術電腦'],['bell-ring','客戶服務'],['scale','合約法律'],['handshake','會議談判'],['landmark','政府政策'],['utensils','餐飲美食'],['heart-pulse','醫療健康'],['tent','活動展覽'],['shopping-bag','購物零售']];
+function themeIconHtml(vi){ const a=THEME_ART[vi%THEME_ART.length]; return iconTileHtml(a[0], vi); }
+/* 主題圖重做（#16）：移除鮮豔漸層與無關裝飾，改 D 版柔和底色＋白底圖示磚，與首頁功能卡一致 */
 function themeArt(vi,cls){
-  const a=THEME_ART[vi%THEME_ART.length],id='ta'+vi+'-'+Math.random().toString(36).slice(2,7);
-  const bars=[0,1,2,3,4].map(i=>{const h=26+((vi*13+i*29)%44);
-    return `<rect x="${18+i*62}" y="${118-h}" width="42" height="${h}" rx="5" fill="rgba(255,255,255,.28)"/>`}).join('');
-  return `<svg class="theme-art ${cls||''}" viewBox="0 0 320 130" role="img" aria-label="${a[3]}情境圖" xmlns="http://www.w3.org/2000/svg">
-    <defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1">
-    <stop offset="0" stop-color="${a[1]}"/><stop offset="1" stop-color="${a[2]}"/></linearGradient></defs>
-    <rect width="320" height="130" fill="url(#${id})"/>
-    <circle cx="272" cy="30" r="17" fill="rgba(255,255,255,.75)"/>
-    <circle cx="42" cy="26" r="10" fill="rgba(255,255,255,.45)"/>
-    <circle cx="62" cy="22" r="13" fill="rgba(255,255,255,.35)"/>
-    ${bars}
-    <path d="M0 112 Q80 92 160 108 T320 104 V130 H0 Z" fill="rgba(0,0,0,.16)"/>
-    <g transform="translate(128,26) scale(2.7)" fill="none" stroke="rgba(255,255,255,.92)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${LUCIDE_ICONS[a[0]] || ''}</g>
-    <text x="160" y="122" font-size="13" font-weight="700" fill="#fff" text-anchor="middle">${a[3]}</text></svg>`;
+  const a=THEME_ART[vi%THEME_ART.length];
+  const tints=[['#eff6ff','#2563eb'],['#fffbeb','#d97706'],['#fff1f2','#e11d48'],['#ecfdf5','#059669'],['#f5f3ff','#7c3aed'],['#fff7ed','#ea580c']];
+  const t=tints[Math.abs(vi)%tints.length];
+  return `<svg class="theme-art ${cls||''}" viewBox="0 0 320 130" role="img" aria-label="${a[1]}情境圖" xmlns="http://www.w3.org/2000/svg">
+    <rect width="320" height="130" fill="${t[0]}"/>
+    <circle cx="286" cy="18" r="44" fill="${t[1]}" opacity=".08"/>
+    <circle cx="24" cy="118" r="36" fill="${t[1]}" opacity=".08"/>
+    <rect x="128" y="33" width="64" height="64" rx="16" fill="#ffffff"/>
+    <g transform="translate(144,49) scale(1.35)" fill="none" stroke="${t[1]}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${LUCIDE_ICONS[a[0]] || ''}</g></svg>`;
 }
 /* 情境圖（2026-12-24 重繪）：依詞義＋例句選場景，原創 SVG 向量繪製，無外部素材。
    舊版只用中文釋義關鍵字對單一 emoji，未命中就落回主題圖示（核心主題＝星星），
@@ -1266,8 +1259,7 @@ function renderVocab() {
   const s = store.get('srs', {});
   const all = D.vocab.flatMap(v => v.words.map(w => ({ ...w, theme: v.theme })));
   const due = all.filter(w => !s[w.word] || s[w.word].due <= Date.now()).length;
-  main.innerHTML = `<div class="card"><h2>單字卡</h2>
-    <p class="muted">商務主題單字卡。翻卡複習採間隔重複（SRS）五級評分：重來 &lt;10分、困難 1-2天、良好 3-5天、簡單 7天+、跳過不需複習。</p>
+  main.innerHTML = pageHeadHtml('學習 · 單字','單字卡','商務主題單字卡，翻卡複習採間隔重複（SRS）五級評分，快忘的自動排回來。') + `<div class="card d-panel">
     ${voiceControlsHtml({ auto: true })}
     ${levelFilterHtml(all)}
     <div class="btn-row">
@@ -1277,8 +1269,7 @@ function renderVocab() {
     <div class="grid">${D.vocab.map((v, vi) => {
       const dueN = v.words.filter(w => !s[w.word] || s[w.word].due <= Date.now()).length;
       const mastered = v.words.filter(w => wordMastered(w, s)).length;
-      return `<div class="card">${themeArt(vi)}<h3>${esc(v.theme)}</h3>
-        ${levelBreakdownHtml(v.words)}
+      return `<div class="card d-theme-card"><div class="d-card-head">${themeIconHtml(vi)}<h3>${esc(v.theme)}</h3><span class="tag d-due-tag">到期 ${dueN}</span></div>
         ${trioHtml(v.words.length, dueN, mastered)}
         <div class="btn-row"><button onclick="startSrs(${vi})">練這個主題</button>
         <button onclick="renderWordList(${vi})">單字清單</button></div></div>`;
@@ -1498,7 +1489,7 @@ function setPhraseListLevel(ci, n) {
 function renderWordList(vi, keepLevel) {
   if (!keepLevel) wordListLevel = 0;
   const v = D.vocab[vi];
-  main.innerHTML = `<div class="card">${themeArt(vi,'theme-art-banner')}<h2>${esc(v.theme)}</h2>
+  main.innerHTML = pageHeadHtml('學習 · 單字清單', v.theme, '這個主題的全部單字，可搜尋、依難度篩選，點發音聽讀音。') + `<div class="card">
     ${levelBreakdownHtml(v.words)}
     ${listLevelFilterHtml(v.words, wordListLevel, 'setWordListLevel', vi)}
     ${voiceControlsHtml({ auto: true })}
@@ -1537,7 +1528,7 @@ function renderPhrases() {
   const s = store.get('phraseSrs', {});
   const all = allPhrases();
   const due = all.filter(i => !s[i.phrase] || s[i.phrase].due <= Date.now()).length;
-  main.innerHTML = `<div class="card"><h2>固定片語</h2>
+  main.innerHTML = pageHeadHtml('學習 · 片語','固定片語','必考片語翻卡複習，採間隔重複（SRS）五級評分，快忘的自動排回來。') + `<div class="card d-panel">
     <p class="muted">${(D.phrases || []).length} 類、共 ${all.length} 個必考片語。翻卡複習採間隔重複（SRS）五級評分：重來 &lt;10分、困難 1-2天、良好 3-5天、簡單 7天+、跳過不需複習。</p>
     ${coreBadgeHtml(JSON.stringify(D.phrases || []), '片語例句')}
     ${coreChipsHtml(JSON.stringify(D.phrases || []), 16)}
@@ -1550,8 +1541,7 @@ function renderPhrases() {
     <div class="grid">${(D.phrases || []).map((c, ci) => {
       const dueN = c.items.filter(i => !s[i.phrase] || s[i.phrase].due <= Date.now()).length;
       const mastered = c.items.filter(i => s[i.phrase] && (s[i.phrase].skipped || (s[i.phrase].interval || 0) >= 7)).length;
-      return `<div class="card"><h3>${esc(c.category)}</h3>
-        ${levelBreakdownHtml(c.items)}
+      return `<div class="card d-theme-card"><div class="d-card-head">${iconTileHtml('link', ci)}<h3>${esc(c.category)}</h3><span class="tag d-due-tag">到期 ${dueN}</span></div>
         ${trioHtml(c.items.length, dueN, mastered)}
         <div class="btn-row"><button onclick="startPhraseSrs(${ci})">練這一類</button>
         <button onclick="renderPhraseList(${ci})">片語清單</button></div></div>`;
@@ -1572,7 +1562,7 @@ function startPhraseSrs(catIdx) {
 function renderPhraseList(ci, keepLevel) {
   if (!keepLevel) phraseListLevel = 0;
   const c = D.phrases[ci];
-  main.innerHTML = `<div class="card"><h2>${esc(c.category)}（${c.items.length} 個）</h2>
+  main.innerHTML = pageHeadHtml('學習 · 片語清單', c.category + '（' + c.items.length + ' 個）', '這一類的全部片語，可搜尋、依難度篩選。') + `<div class="card">
     ${listLevelFilterHtml(c.items, phraseListLevel, 'setPhraseListLevel', ci)}
     ${voiceControlsHtml({ auto: true })}
     <input type="search" id="phraseSearch" placeholder="搜尋英文或中文…" oninput="filterPhrases(${ci})">
@@ -1607,8 +1597,7 @@ function filterPhrases(ci) {
 /* ---------- 文法 ---------- */
 function renderGrammar() {
   const gp = store.get('grammarProgress', {});
-  main.innerHTML = `<div class="card"><h2>核心文法（${D.grammar.length} 單元）</h2>
-    <p class="muted">先讀講解，再做小測；點選選項立即顯示對錯與正確答案。考點分基本/進階，先攻基本盤。</p>
+  main.innerHTML = pageHeadHtml('學習 · 文法','核心文法（' + D.grammar.length + ' 單元）','先讀講解，再做小測，點選選項立即顯示對錯。考點分基本與進階，先攻基本盤。') + `<div class="card">
     ${coreBadgeHtml(JSON.stringify(D.grammar || []), '文法講解與小測')}
     <div class="btn-row"><button onclick="goCoreFastTrack()">用 核心詞庫例句練 Part 5 克漏字</button></div></div>` +
     D.grammar.map((g, gi) => {
@@ -1648,7 +1637,7 @@ function grammarPick(gi, qi, j) {
 function renderRoots() {
   const seen = store.get('rootsSeen', {});
   const seenN = D.roots.filter(r => seen[r[0]]).length;
-  main.innerHTML = `<div class="card"><h2>字根心智圖（${D.roots.length} 組）</h2>
+  main.innerHTML = pageHeadHtml('學習 · 字根','字根心智圖（' + D.roots.length + ' 組）','點字根卡展開衍生字並標記已學，來源語言標示幫助記憶錨點；標「核心」的例詞優先記。') + `<div class="card">
     ${trioHtml(D.roots.length, D.roots.length - seenN, seenN)}
     <p class="muted">點字根卡展開衍生字並標記已學；來源語言標示幫助記憶錨點。標「核心」的例詞屬核心詞庫，優先記。</p>
     ${coreBadgeHtml(JSON.stringify(D.roots || []), '字根例詞')}
@@ -1687,7 +1676,7 @@ let game = null;
 function renderGame(host) {
   const root = host || main;
   const excluded = store.get('gameExcluded', []);
-  root.innerHTML = `<div class="card"><h2>單字快答遊戲</h2>
+  root.innerHTML = pageHeadHtml('練習 · 遊戲','單字快答遊戲','答對的單字自動退出題池，題池越練越精準；答對加分，超時視同答錯。') + `<div class="card">
     <p class="muted">答對的單字自動退出題池（已排除 ${excluded.length} 詞），
     題池越練越精準；答對 +10 分、連對加分，超時視同答錯。題池即 核心詞庫本體。</p>
     <div class="game-params">
@@ -1822,7 +1811,7 @@ function endGame(poolEmpty) {
 /* ---------- 錯題本 ---------- */
 function renderWrong() {
   const wrong = store.get('wrong', []);
-  main.innerHTML = `<div class="card"><h2>錯題本（${wrong.length} 題）</h2>
+  main.innerHTML = pageHeadHtml('複習 · 錯題','錯題本（' + wrong.length + ' 題）','答錯的題目自動收好，重練答對後標記已掌握移出。') + `<div class="card">
     ${wrong.length
       ? `<p class="muted">重練答對後可標記已掌握移出；逐選項說明點開查看。</p>
          <div class="btn-row"><button class="btn-primary" onclick="retryWrong()">重練錯題</button>
@@ -1866,7 +1855,7 @@ function retryWrong() {
 function renderScores() {
   const scores = store.get('scores', []);
   if (!scores.length) {
-    main.innerHTML = `<div class="card"><h2>成績分析</h2>
+    main.innerHTML = pageHeadHtml('分析 · 成績','成績分析','歷次正確率與各 Part 弱點一目了然，知道下一回先加強哪裡。') + `<div class="card">
       <p class="muted">尚無紀錄。完成一回模擬試題後，這裡會顯示歷次成績與各 Part 弱點。</p>
       <div class="btn-row"><button class="btn-primary" onclick="go('test')">去做模擬試題</button></div></div>`;
     return;
@@ -1885,7 +1874,7 @@ function renderScores() {
     : [];
   const weakest = partRows.filter(r => r.total > 0)
     .sort((a, b) => a.correct / a.total - b.correct / b.total)[0];
-  main.innerHTML = `<div class="card"><h2>成績分析</h2>
+  main.innerHTML = pageHeadHtml('分析 · 成績','成績分析','歷次正確率與各 Part 弱點一目了然，知道下一回先加強哪裡。') + `<div class="card">
     <h3>歷次正確率</h3>
     <div class="chart-wrap"><svg width="${W}" height="${H}" role="img" aria-label="歷次正確率折線圖" style="max-width:100%">
       <line x1="${pad}" y1="${y(0)}" x2="${W - pad}" y2="${y(0)}" stroke="var(--border)"/>
@@ -1984,8 +1973,7 @@ function renderFastTrack(host) {
   const root = host || main;
   const modes = [...new Set(allFastQuestions().map(q => q.mode))];
   const hist = ftWrongStore();
-  root.innerHTML = `<div class="card"><h2>快速衝刺</h2>
-    <p class="muted">限時連答，選完立刻看觀念解析；答錯自動進歷史錯題庫，可移除或歸為待考。</p>
+  root.innerHTML = pageHeadHtml('練習 · 衝刺','快速衝刺','限時連答，選完立刻看觀念解析；答錯自動進歷史錯題庫。') + `<div class="card">
     <div class="game-params">
       <label>Mode <select id="ftMode"><option value="">全部</option>${modes.map(m => `<option>${m}</option>`).join('')}</select></label>
       <label>Level <select id="ftLevel"><option value="0">全部</option>${[1,2,3,4,5].map(l => `<option value="${l}">Level ${l}</option>`).join('')}</select></label>
@@ -2084,7 +2072,7 @@ function ftEnd() {
 function renderFtHistory() {
   stopTimers();
   const hist = ftWrongStore();
-  main.innerHTML = `<div class="card"><h2>歷史錯題庫（${hist.length}）</h2>
+  main.innerHTML = pageHeadHtml('複習 · 衝刺錯題','歷史錯題庫（' + hist.length + '）','快速衝刺答錯的題目都在這裡，可重練待考或移除。') + `<div class="card">
     <div class="btn-row"><button onclick="go('fasttrack')">← 返回</button>
     ${hist.some(h => h.status === 'pending') ? `<button class="btn-primary" onclick="ftRetryPending()">重練待考（${hist.filter(h => h.status === 'pending').length}）</button>` : ''}
     ${hist.length ? `<button onclick="if(confirm('確定清空歷史錯題庫？')){localStorage.removeItem('ftWrong');renderFtHistory()}">清空</button>` : ''}</div>
@@ -2105,7 +2093,7 @@ function ftRetryPending() {
 let sw = null;
 function renderSwiper(host) {
   const root = host || main;
-  root.innerHTML = `<div class="card"><h2>語法快手 Syntax Swiper</h2>
+  root.innerHTML = pageHeadHtml('練習 · 語法','語法快手 Syntax Swiper','訓練直覺反射：正確向右滑，有錯誤向左滑，漏答視同錯誤。') + `<div class="card">
     <p class="muted">訓練直覺反射：正確向右滑（或按 ✓），有錯誤向左滑（或按 ✗）。漏答視同錯誤！
     正式測驗無改錯題型，本單元為輔助；「核心詞例句用字」練 Part 5/6 選詞，優先於純文法句。</p>
     <div class="game-params">
@@ -2255,7 +2243,7 @@ function dictationPool(mode) {
 }
 function renderDictation(host) {
   const root = host || main;
-  root.innerHTML = `<div class="card"><h2>聽寫模式</h2>
+  root.innerHTML = pageHeadHtml('練習 · 聽寫','聽寫模式','聽例句或單字，打字寫下來；比對忽略大小寫與標點，縮寫與數字寫法都算對。') + `<div class="card">
     <p class="muted">聽例句或單字，打字寫下來。比對會忽略大小寫與標點，縮寫（don't / do not）與數字寫法（twenty / 20、$50 / fifty dollars）都算對。</p>
     ${voiceControlsHtml()}
     <div class="btn-row">
@@ -2402,7 +2390,7 @@ function renderStats(host) {
   Object.values(log).forEach(d => Object.entries(d.byType || {}).forEach(([t, n]) => byType[t] = (byType[t] || 0) + n));
   const typeRows = Object.entries(byType).sort((a, b) => b[1] - a[1])
     .map(([t, n]) => ({ label: ACTIVITY_LABELS[t] || t, correct: n, total: Math.max(1, totalAll) }));
-  root.innerHTML = `
+  root.innerHTML = pageHeadHtml('分析 · 紀錄','學習紀錄','連續天數、練習量與類型分布，進度備份也在這裡。') + `
   <div class="stat-row">
     <div class="stat"><div class="num">${streak} 天</div><div class="label">連續學習天數</div></div>
     <div class="stat"><div class="num">${todayTotal}</div><div class="label">今日練習動作</div></div>
@@ -2561,7 +2549,7 @@ function renderShadowing(host) {
   shadow = { pool, idx: 0, done: 0, heard: '', score: null };
   const recOk = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder);
   const srOk = !!(window.SpeechRecognition || window.webkitSpeechRecognition);
-  root.innerHTML = `<div class="card"><h2>跟讀練習</h2>
+  root.innerHTML = pageHeadHtml('練習 · 跟讀','跟讀練習','先聽原句，再錄下自己的聲音對照，或用語音辨識粗評聽懂率。') + `<div class="card">
     <p class="muted">先聽原句，再錄下自己的聲音對照，或用語音辨識粗評聽懂率。錄音只存在這台裝置的記憶體，離開頁面即釋放，不上傳、不保存。</p>
     ${voiceControlsHtml()}
     ${recOk ? '' : '<p class="explain">此瀏覽器不支援錄音（MediaRecorder），跟讀錄音無法使用；仍可播放原句練習，建議改用 Chrome / Edge。</p>'}
@@ -2738,7 +2726,7 @@ if (window.__vuePages) views.shadowing = window.__vuePages.renderShadowing;
 
 window.__studyTest = { normalizeDictation, dictationDiff, dictDiffHtml, computeStreak, csvCell, ankiCsv, localDateKey, parseCustomSentences, sanitizeCustomSentences, speechScore };
 /* ===== 階段 #23：生字本獨立頁 / 持久化修復 / 全選項發音翻譯 ===== */
-const APP_VERSION = 'v2027.01.02-53';
+const APP_VERSION = 'v2027.01.02-54';
 const SAVE_FAIL_MSG = '無法儲存到生字本：瀏覽器未開放本機儲存或空間已滿（例如無痕模式），請關閉無痕模式或清理空間後再試。';
 /* 補充詞彙表：只收本站題庫實際出現、詞庫/片語庫未命中的選項詞形。
    錯誤形式/錯誤搭配干擾項明確標示，不當正確單字教、不給加入生字本。 */
@@ -2930,7 +2918,7 @@ function renderWordbook() {
   const saved = savedWordList();
   const s = store.get('srs', {});
   const due = saved.filter(w => { const st = srsStateFor(s, w.word); return !st || st.due <= Date.now(); }).length;
-  main.innerHTML = `<div class="card"><h2>生字本（${saved.length} 詞）</h2>
+  main.innerHTML = pageHeadHtml('複習 · 生字','生字本（' + saved.length + ' 詞）','你自己加入的詞組，間隔複習（SRS）反覆練。') + `<div class="card">
     <p class="muted">你自己加入的詞組，間隔複習（SRS）反覆練；到期 ${due} 詞。</p>
     <p class="muted small">生字保存在這台裝置這個網址的瀏覽器（localStorage）；換裝置、換網址或清瀏覽器資料不會自動同步，重要詞組請定期匯出備份。</p>
     <div class="btn-row">
@@ -3209,7 +3197,7 @@ function renderPlan(host) {
   const plan = studyPlan(), r = studyReminder();
   const root = host || main;
   if (!plan) {
-    root.innerHTML = planExpectedHtml() + `<div class="card"><h2>選擇你的階段</h2>
+    root.innerHTML = (host ? '' : pageHeadHtml('計畫','學習計畫','依目前程度分流，給你每日任務與週檢核，知道今天該做什麼。')) + planExpectedHtml() + `<div class="card"><h2>選擇你的階段</h2>
       <p class="muted">10 秒自評，或做 5 分鐘快篩（12 題：字彙／文法／聽力各 4）分流。&lt;50%→A、50–79%→B、≥80%→C，可手動改。</p>
       <div class="btn-row">${Object.values(PLAN_STAGES).map(s=>
         `<button class="${planDraft.stage===s.id?'btn-primary':''}" onclick="planDraft.stage='${s.id}';views.plan()">階段 ${s.id}：${s.band} ${s.name}</button>`).join('')}
@@ -3231,7 +3219,7 @@ function renderPlan(host) {
   const overdue = (() => { const d=new Date(); d.setDate(d.getDate()-1); const k=localDateKey(d);
     const t=planTodayTasks(plan,k), done=planTaskDoneMap(plan,k);
     return t.length && t.some(x=>!done[x.id]) ? k : ''; })();
-  root.innerHTML = `<div class="card"><h2>今日任務</h2>
+  root.innerHTML = (host ? '' : pageHeadHtml('計畫','學習計畫','照著今日任務一步一步完成，週檢核看出口門檻。')) + `<div class="card"><h2>今日任務</h2>
       ${overdue ? `<p class="muted">昨天（${overdue}）還有任務未完成，不用補打卡，今天照常進行即可。</p>` : ''}
       ${planTodayHtml(plan)}</div>
     <div class="card"><h2>週檢核與出口門檻</h2>

@@ -99,5 +99,15 @@ ok('scene scan fix adapt/cancel/laptop', app.includes('remoteWork:adapt') && app
   ok('progress keys still 21', keys === 21);
   ok('no emoji in shell/home', !/[\u{1F000}-\u{1FAFF}]/u.test(shell + home));
 }
+// 8 #16 功能頁 D 版統一：頁首系統、主題卡圖示磚、舊漸層小圖移除
+{
+  ok('page head component', existsSync(join(appDir,'src/components/PageHead.vue')));
+  for (const n of ['Vocab','Phrases','Guides','Roots','Grammar','Scores','Wrong','Wordbook','Plan'])
+    ok('D page head ' + n, read('src/pages/'+n+'Page.vue').includes('PageHead'));
+  ok('legacy page heads', (app.match(/pageHeadHtml\('/g) || []).length >= 18);
+  ok('theme icon tile', app.includes('themeIconHtml') && app.includes('d-icon-tile') && read('src/pages/VocabPage.vue').includes('d-theme-card'));
+  ok('no garish theme gradient', !app.includes('#f15bb5') && !app.includes('theme-art-banner'));
+  ok('D page css', css.includes('.d-page-head') && css.includes('.d-panel') && css.includes('grid-template-columns:repeat(3,1fr)'));
+}
 console.log(`tests: ${pass} pass, ${fail} fail`);
 process.exit(fail ? 1 : 0);

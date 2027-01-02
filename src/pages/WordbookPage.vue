@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
+import PageHead from '../components/PageHead.vue';
 import { Download, Layers, Upload, Volume2 } from '@lucide/vue';
 // 階段2：生字本 Vue 元件化。清單由 Vue 管理（savedWords/srs key 格式凍結），
 // SRS 引擎與匯出入沿用既有全域；bundle 失敗時 fallback 舊 renderWordbook。
@@ -35,8 +36,8 @@ function onImport(ev: Event) {
 </script>
 <template>
   <div data-vue-page="wordbook">
-    <div class="card"><h2>生字本（{{ saved.length }} 詞）</h2>
-      <p class="muted">你自己加入的詞組，間隔複習（SRS）反覆練；到期 {{ due }} 詞。</p>
+    <PageHead eyebrow="複習 · 生字" :title="'生字本（' + saved.length + ' 詞）'" :sub="'你自己加入的詞組，間隔複習（SRS）反覆練；到期 ' + due + ' 詞。'" />
+    <div class="card">
       <p class="muted small">生字保存在這台裝置這個網址的瀏覽器（localStorage）；換裝置、換網址或清瀏覽器資料不會自動同步，重要詞組請定期匯出備份。</p>
       <div class="btn-row">
         <button v-if="saved.length" class="btn-primary" @click="call('startWordbookSrs')">開始複習生字本</button>
