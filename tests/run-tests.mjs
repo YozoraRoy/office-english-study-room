@@ -79,5 +79,6 @@ ok('vue wrong/wordbook/plan wired with fallback', app.includes('renderWrong') &&
 ok('vue engine pages exist', ['Test','Dictation','Shadowing','Game','FastTrack','Swiper','Stats'].every(n => existsSync(join(appDir,'src/pages/'+n+'Page.vue'))));
 ok('vue engine pages wired with fallback', app.includes('function renderTestSetup(host)') && app.includes('function renderDictation(host)') && app.includes('function renderShadowing(host)'));
 ok('stage3 dashboard/nav/seo', existsSync(join(appDir,'src/pages/HomePage.vue')) && read('src/stores/app.ts').includes('navPanelReview') && idx.includes('name="description"'));
+ok('scene scan fix adapt/cancel/laptop', app.includes('remoteWork:adapt') && app.includes('cancelX:cancel') && app.includes('laptop:laptop') && app.includes('remoteWork:['));
 console.log(`tests: ${pass} pass, ${fail} fail`);
 process.exit(fail ? 1 : 0);

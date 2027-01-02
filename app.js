@@ -905,6 +905,85 @@ const WORD_SCENE={};
 +'unlock:enable;'
 +'warning:concern,difficulty,fault,in the event of,inconvenient,issue,precaution,prohibit,threshold;'
 ).split(';').forEach(g=>{if(!g)return;const i=g.indexOf(':');g.slice(i+1).split(',').forEach(w=>WORD_SCENE[w]=g.slice(0,i));});
+/* 情境圖全量掃描修正（#10 方案A）：明顯不對25詞＋牽強換場景，逐詞覆寫優先於規則 */
+('altitude:altitude;'
++'appliance:install,utilities;'
++'badge:biometric,customs,passport,security;'
++'balcony:balcony;'
++'ballot:in favor of;'
++'billboard:billboard;'
++'building:appraisal,available,commercial,entire;'
++'cancelX:cancel;'
++'change:affect,clawback;'
++'chartDown:amortization,depreciation;'
++'chartUp:demand,generate;'
++'circumstance:circumstance;'
++'clothes:blinds,label,rack;'
++'contract:coverage,heir,mortgage;'
++'corridor:corridor;'
++'cursor:browser,touchscreen;'
++'desktop:desktop;'
++'dispute:differ;'
++'doc:audit,bookkeeping,extensive,invoice,ledger,slip,statement;'
++'elevator:elevator;'
++'emission:emission,pollution;'
++'event:carpet,judge;'
++'eyes:apparent,evident;'
++'factory:engineer,renovation,teardown;'
++'ferry:ferry;'
++'flood:flood;'
++'floorplan:square footage;'
++'food:banquet;'
++'gate:gate;'
++'give:loyalty,perk,welfare;'
++'gov:minister;'
++'health:benefit;'
++'heater:heating;'
++'idea:contribute,design;'
++'janitor:janitor;'
++'lab:formula,scientist;'
++'laptop:laptop;'
++'law:trademark;'
++'lighting:lighting;'
++'list:ensure,precondition,prerequisite,quality,survey;'
++'lock:encryption;'
++'logistics:adequate,gig,sturdy,wholesale;'
++'mail:distribute,email,phishing,reply,subscription;'
++'marker:marker;'
++'marketing:appeal,showcase;'
++'meeting:acqui-hire,buy-in,outsourcing,party;'
++'mic:emcee,host;'
++'mockup:mockup;'
++'money:grant;'
++'office:desk lamp,lounge;'
++'overhead:overhead;'
++'patio:patio;'
++'people2:broker,confident,landlord,professional,signatory,supervisor,tenant;'
++'prohibit:prohibit;'
++'prototype:develop;'
++'rainEvent:despite;'
++'remoteWork:adapt;'
++'rooftop:rooftop;'
++'seat:seat;'
++'service:goodwill,hotel,lobby,receptionist;'
++'shoe:footwear;'
++'shopping:assortment,display,holiday,product;'
++'stairs:stairwell;'
++'stats:calculate,spreadsheet;'
++'suitcase:baggage,luggage;'
++'talk:debate,testimonial;'
++'target:calibration;'
++'tech:application,callback,convenient,demo,extension,feature,program;'
++'think:in search of;'
++'ticket:receipt,wristband;'
++'time:inconvenient,overdue;'
++'travel:domestic,layover;'
++'unclear:issue;'
++'unlock:access,login;'
++'videoMeet:hybrid;'
++'warning:downtime,escalate,expose,inevitable;'
++'yoga:energy,fitness,muscle,relax')
+.split(';').forEach(g=>{if(!g)return;const i=g.indexOf(':');g.slice(i+1).split(',').forEach(w=>WORD_SCENE[w]=g.slice(0,i));});
 const SCENE_RULES=[
  [/模稜|含糊|模糊|不清|暗示|意味/,'unclear'],
  [/爭議|糾紛|衝突|爭論|辯論|投訴|抱怨|反駁|指控|誹謗/,'dispute'],
@@ -1047,6 +1126,24 @@ const ART={
   floorplan:(c,a)=>`<rect x="12" y="12" width="76" height="76" fill="#fff" stroke="${c}" stroke-width="6"/><path d="M12 48h40V12M52 62h36M52 48v40" stroke="${a}" stroke-width="5" fill="none"/><path d="M24 76h16M64 30h14" stroke="${c}" stroke-width="5" stroke-linecap="round"/>`,
   candle:(c,a)=>`<path d="M50 8c8 12 12 18 12 26a12 12 0 11-24 0c0-8 4-14 12-26z" fill="${a}"/><rect x="36" y="48" width="28" height="42" rx="5" fill="${c}"/><path d="M24 92h52" stroke="${a}" stroke-width="6" stroke-linecap="round"/>`,
   plug:(c,a)=>`<path d="M34 10v22M66 10v22" stroke="${c}" stroke-width="9" stroke-linecap="round"/><path d="M22 32h56v14a28 24 0 01-56 0z" fill="${a}"/><path d="M50 68v24" stroke="${c}" stroke-width="8" stroke-linecap="round"/>`,
+  laptop:(c,a)=>`<rect x="18" y="18" width="64" height="44" rx="5" fill="#fff" stroke="${c}" stroke-width="5"/><path d="M10 74h80l-6 10H16z" fill="${a}"/><circle cx="50" cy="40" r="9" fill="${a}"/>`,
+  monitor:(c,a)=>`<rect x="12" y="12" width="76" height="52" rx="5" fill="#fff" stroke="${c}" stroke-width="5"/><path d="M50 64v14M30 86h40" stroke="${c}" stroke-width="6" stroke-linecap="round"/><path d="M24 30h30M24 44h44" stroke="${a}" stroke-width="5" stroke-linecap="round"/>`,
+  shoe:(c,a)=>`<path d="M12 68V44l22 12 26 8c14 3 24 6 28 12v10H12z" fill="${c}"/><path d="M12 86h76" stroke="${a}" stroke-width="7" stroke-linecap="round"/><path d="M34 52l8 8M46 58l8 7" stroke="#fff" stroke-width="5" stroke-linecap="round"/>`,
+  heater:(c,a)=>`<rect x="20" y="30" width="60" height="56" rx="6" fill="#fff" stroke="${c}" stroke-width="5"/><path d="M34 42v32M50 42v32M66 42v32" stroke="${a}" stroke-width="6" stroke-linecap="round"/><path d="M36 22c4-6-4-8 0-14M54 22c4-6-4-8 0-14" fill="none" stroke="${a}" stroke-width="5" stroke-linecap="round"/>`,
+  xmark:(c,a)=>`<circle cx="50" cy="50" r="40" fill="${a}"/><path d="M34 34l32 32M66 34L34 66" stroke="#fff" stroke-width="9" stroke-linecap="round"/>`,
+  rain:(c,a)=>`<path d="M28 52a18 18 0 1112-34 22 22 0 0142 6 16 16 0 01-6 28z" fill="${c}"/><path d="M32 66l-5 14M52 66l-5 14M72 66l-5 14" stroke="${a}" stroke-width="6" stroke-linecap="round"/>`,
+  eye:(c,a)=>`<path d="M6 50c14-24 30-34 44-34s30 10 44 34c-14 24-30 34-44 34S20 74 6 50z" fill="#fff" stroke="${c}" stroke-width="5"/><circle cx="50" cy="50" r="15" fill="${a}"/><circle cx="50" cy="50" r="6" fill="${c}"/>`,
+  suitcase:(c,a)=>`<rect x="18" y="30" width="64" height="56" rx="8" fill="${c}"/><path d="M38 30V18a6 6 0 016-6h12a6 6 0 016 6v12M36 30v56M64 30v56" fill="none" stroke="${a}" stroke-width="6"/>`,
+  elevator:(c,a)=>`<rect x="24" y="8" width="52" height="84" rx="4" fill="#fff" stroke="${c}" stroke-width="5"/><path d="M50 8v84" stroke="${c}" stroke-width="4"/><path d="M42 34l-7 9 7 9M58 34l7 9-7 9" fill="none" stroke="${a}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>`,
+  stairs:(c,a)=>`<path d="M12 88h20V70h20V52h20V34h16" fill="none" stroke="${c}" stroke-width="8" stroke-linejoin="round"/><path d="M18 62L82 20" stroke="${a}" stroke-width="5" stroke-linecap="round"/>`,
+  prohibit:(c,a)=>`<circle cx="50" cy="50" r="40" fill="none" stroke="${a}" stroke-width="10"/><path d="M22 78L78 22" stroke="${a}" stroke-width="10" stroke-linecap="round"/><circle cx="50" cy="50" r="9" fill="${c}"/>`,
+  smoke:(c,a)=>`<path d="M28 92V52h16v40zM52 92V64h18v28z" fill="${c}"/><path d="M34 44c-8-8 6-12 0-22M62 56c-8-8 6-12 0-22" fill="none" stroke="${a}" stroke-width="6" stroke-linecap="round"/>`,
+  billboard:(c,a)=>`<rect x="8" y="14" width="84" height="48" rx="5" fill="${a}"/><path d="M20 34h44M20 48h30" stroke="#fff" stroke-width="6" stroke-linecap="round"/><path d="M34 62v26M66 62v26" stroke="${c}" stroke-width="7" stroke-linecap="round"/>`,
+  video:(c,a)=>`<rect x="10" y="22" width="58" height="44" rx="7" fill="${c}"/><path d="M68 40l22-13v34L68 48z" fill="${a}"/><circle cx="39" cy="44" r="11" fill="#fff"/>`,
+  mop:(c,a)=>`<path d="M62 8L40 62" stroke="${c}" stroke-width="7" stroke-linecap="round"/><path d="M40 62l-14 26M40 62l0 28M40 62l14 26" stroke="${a}" stroke-width="6" stroke-linecap="round"/>`,
+  waves:(c,a)=>`<path d="M6 38c12-12 24-12 36 0s24 12 36 0 14-8 16-4M6 62c12-12 24-12 36 0s24 12 36 0 14-8 16-4M6 86c12-12 24-12 36 0s24 12 36 0" fill="none" stroke="${c}" stroke-width="7" stroke-linecap="round"/>`,
+  door:(c,a)=>`<rect x="28" y="8" width="44" height="84" rx="4" fill="${c}"/><rect x="37" y="18" width="26" height="30" fill="#fff"/><circle cx="64" cy="56" r="4" fill="${a}"/>`,
+  marker:(c,a)=>`<path d="M64 10l26 26-42 42H22V52z" fill="${c}"/><path d="M52 22l26 26M14 92h72" stroke="${a}" stroke-width="6" stroke-linecap="round"/>`,
 };
 /* 場景：[底色1,底色2,主色,輔色,[[道具,x,y,縮放]...],徽章] */
 const SCENES={
@@ -1115,6 +1212,37 @@ const SCENES={
   lock:['#f8fafc','#e2e8f0','#334155','#f59e0b',[['lock',106,16,1.16],['doc',226,52,.66]],''],
   medal:['#fffbeb','#fef3c7','#d97706','#e11d48',[['medal',108,12,1.18],['flag',226,52,.66]],''],
   unlock:['#ecfdf5','#d1fae5','#059669','#f59e0b',[['key',100,26,1.18],['check',228,54,.64]],'✓'],
+ remoteWork:['#f0fdf4','#dcfce7','#16a34a','#2563eb',[['person',52,26,1.05],['house',196,18,1.05],['laptop',132,62,.72]],''],
+ laptop:['#eef2ff','#e0e7ff','#4f46e5','#06b6d4',[['laptop',104,16,1.18],['cursor',228,54,.62]],''],
+ desktop:['#eef2ff','#e0e7ff','#4f46e5','#06b6d4',[['monitor',104,12,1.18],['cursor',230,56,.6]],''],
+ shoe:['#fdf2f8','#fce7f3','#db2777','#f59e0b',[['shoe',100,24,1.22],['bag',230,58,.6]],''],
+ heater:['#fff7ed','#ffedd5','#ea580c','#f59e0b',[['heater',106,12,1.16],['house',228,56,.62]],''],
+ lighting:['#fffbeb','#fef3c7','#d97706','#f59e0b',[['lamp',108,10,1.18],['bulb',228,16,.62]],''],
+ cancelX:['#fff1f2','#ffe4e6','#e11d48','#f59e0b',[['ticket',92,28,1.2],['xmark',224,44,.72]],'✕'],
+ rainEvent:['#eff6ff','#dbeafe','#2563eb','#f59e0b',[['rain',104,12,1.16],['flag',226,52,.66]],''],
+ eyes:['#fffbeb','#fef3c7','#d97706','#2563eb',[['eye',100,20,1.2],['magnifier',226,54,.66]],''],
+ suitcase:['#ecfeff','#cffafe','#0891b2','#f59e0b',[['suitcase',106,14,1.16],['pin',232,54,.6]],''],
+ overhead:['#ecfeff','#cffafe','#0891b2','#f59e0b',[['suitcase',106,8,1.05],['plane',214,58,.68]],''],
+ seat:['#ecfeff','#cffafe','#0891b2','#f59e0b',[['chair',108,12,1.16],['plane',222,54,.66]],''],
+ elevator:['#f8fafc','#e2e8f0','#475569','#f59e0b',[['elevator',112,10,1.16],['building',228,56,.6]],''],
+ stairs:['#f8fafc','#e2e8f0','#475569','#f59e0b',[['stairs',104,14,1.18],['door',230,52,.64]],''],
+ corridor:['#f8fafc','#e2e8f0','#475569','#2563eb',[['door',84,12,1.12],['door',188,12,1.12]],''],
+ balcony:['#f0fdf4','#dcfce7','#16a34a','#f59e0b',[['window',104,12,1.16],['leaf',228,54,.64]],''],
+ patio:['#f0fdf4','#dcfce7','#16a34a','#f59e0b',[['chair',104,14,1.16],['leaf',226,50,.66]],''],
+ rooftop:['#eff6ff','#dbeafe','#0284c7','#f59e0b',[['building',104,16,1.14],['leaf',228,14,.62]],''],
+ gate:['#ecfeff','#cffafe','#0891b2','#f59e0b',[['door',104,10,1.16],['plane',220,52,.68]],''],
+ altitude:['#ecfeff','#cffafe','#0891b2','#38bdf8',[['plane',100,12,1.2],['globe',228,56,.62]],''],
+ billboard:['#fff1f2','#ffe4e6','#e11d48','#f59e0b',[['billboard',102,14,1.18],['megaphone',230,58,.6]],''],
+ emission:['#f8fafc','#e2e8f0','#475569','#94a3b8',[['smoke',106,12,1.16],['leaf',230,56,.6]],''],
+ prohibit:['#fff1f2','#ffe4e6','#e11d48','#dc2626',[['prohibit',108,12,1.16]],'✕'],
+ videoMeet:['#eff6ff','#dbeafe','#2563eb','#f59e0b',[['video',100,20,1.18],['person',226,48,.7]],''],
+ janitor:['#f0fdf4','#dcfce7','#16a34a','#0ea5e9',[['person',84,22,1.1],['mop',196,14,1.1]],''],
+ flood:['#eff6ff','#dbeafe','#2563eb','#38bdf8',[['house',104,8,1.05],['waves',104,64,1.1]],''],
+ circumstance:['#f5f3ff','#ede9fe','#7c3aed','#f59e0b',[['person',92,22,1.1],['globe',206,24,.95]],''],
+ gov:['#f8fafc','#e2e8f0','#334155','#b45309',[['building',100,12,1.16],['scale',224,52,.66]],''],
+ ferry:['#ecfeff','#cffafe','#0369a1','#38bdf8',[['boat',100,14,1.2],['person',232,52,.62]],''],
+ marker:['#fffbeb','#fef3c7','#d97706','#2563eb',[['marker',106,12,1.16],['list',228,52,.64]],''],
+ mockup:['#f5f3ff','#ede9fe','#7c3aed','#06b6d4',[['box',104,16,1.16],['bulb',228,16,.62]],''],
  crane:['#fff7ed','#ffedd5','#ea580c','#475569',[['crane',96,14,1.2]],'']
 };
 function wordArt(w,vi,cls){
@@ -2601,7 +2729,7 @@ if (window.__vuePages) views.shadowing = window.__vuePages.renderShadowing;
 
 window.__studyTest = { normalizeDictation, dictationDiff, dictDiffHtml, computeStreak, csvCell, ankiCsv, localDateKey, parseCustomSentences, sanitizeCustomSentences, speechScore };
 /* ===== 階段 #23：生字本獨立頁 / 持久化修復 / 全選項發音翻譯 ===== */
-const APP_VERSION = 'v2027.01.02-51';
+const APP_VERSION = 'v2027.01.02-52';
 const SAVE_FAIL_MSG = '無法儲存到生字本：瀏覽器未開放本機儲存或空間已滿（例如無痕模式），請關閉無痕模式或清理空間後再試。';
 /* 補充詞彙表：只收本站題庫實際出現、詞庫/片語庫未命中的選項詞形。
    錯誤形式/錯誤搭配干擾項明確標示，不當正確單字教、不給加入生字本。 */
