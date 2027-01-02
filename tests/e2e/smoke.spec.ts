@@ -180,3 +180,16 @@ test('plan add today to learning days shows tasks', async ({ page }) => {
   await expect(page.locator('#main')).toContainText('已把今天加入學習日');
   await expect(page.locator('.plan-tasks li').first()).toBeVisible();
 });
+
+test('update prompt shows when newer version exists and can dismiss', async ({ page }) => {
+  await page.route('**/version.json*', route => route.fulfill({ contentType: 'application/json', body: JSON.stringify({ version: 'v9999.01.01-1' }) }));
+  await page.goto('/');
+  await expect(page.locator('#updatePrompt')).toContainText('有新版，點此更新');
+  await page.locator('#updatePrompt').getByRole('button', { name: '稍後' }).click();
+  await expect(page.locator('#updatePrompt')).toHaveCount(0);
+});
+test('update prompt hidden when version is current', async ({ page }) => {
+  await page.goto('/');
+  await page.waitForTimeout(2500);
+  await expect(page.locator('#updatePrompt')).toHaveCount(0);
+});

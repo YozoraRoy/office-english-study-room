@@ -2726,7 +2726,40 @@ if (window.__vuePages) views.shadowing = window.__vuePages.renderShadowing;
 
 window.__studyTest = { normalizeDictation, dictationDiff, dictDiffHtml, computeStreak, csvCell, ankiCsv, localDateKey, parseCustomSentences, sanitizeCustomSentences, speechScore };
 /* ===== 階段 #23：生字本獨立頁 / 持久化修復 / 全選項發音翻譯 ===== */
-const APP_VERSION = 'v2027.01.02-55';
+const APP_VERSION = 'v2027.01.02-56';
+
+/* 新版更新提示：比對 version.json（no-store），有新版才提示，點了才重載，不打斷練習 */
+(function setupUpdatePrompt() {
+  if (!/^https?:$/.test(location.protocol) || typeof fetch !== 'function') return;
+  let shownFor = '';
+  const dismissed = v => { try { return sessionStorage.getItem('updatePromptDismissed') === v; } catch (e) { return false; } };
+  function showUpdatePrompt(latest) {
+    if (shownFor === latest || dismissed(latest) || document.getElementById('updatePrompt')) return;
+    shownFor = latest;
+    const bar = document.createElement('div');
+    bar.id = 'updatePrompt'; bar.className = 'update-prompt'; bar.setAttribute('role', 'status');
+    const text = document.createElement('span'); text.textContent = '有新版，點此更新';
+    const go = document.createElement('button'); go.type = 'button'; go.className = 'btn-primary'; go.textContent = '更新';
+    go.onclick = () => { location.href = location.pathname + '?u=' + Date.now() + location.hash; };
+    const later = document.createElement('button'); later.type = 'button'; later.textContent = '稍後';
+    later.onclick = () => { try { sessionStorage.setItem('updatePromptDismissed', latest); } catch (e) {} bar.remove(); };
+    bar.append(text, go, later); document.body.appendChild(bar);
+  }
+  let checking = false;
+  async function checkForUpdate() {
+    if (checking || document.hidden) return; checking = true;
+    try {
+      const res = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
+      if (!res.ok) return;
+      const data = await res.json();
+      if (data && typeof data.version === 'string' && data.version && data.version !== APP_VERSION) showUpdatePrompt(data.version);
+    } catch (e) { /* 偵測失敗不影響使用 */ } finally { checking = false; }
+  }
+  setTimeout(checkForUpdate, 1500);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) checkForUpdate(); });
+  window.addEventListener('focus', checkForUpdate);
+  setInterval(checkForUpdate, 10 * 60 * 1000);
+})();
 const SAVE_FAIL_MSG = '無法儲存到生字本：瀏覽器未開放本機儲存或空間已滿（例如無痕模式），請關閉無痕模式或清理空間後再試。';
 /* 補充詞彙表：只收本站題庫實際出現、詞庫/片語庫未命中的選項詞形。
    錯誤形式/錯誤搭配干擾項明確標示，不當正確單字教、不給加入生字本。 */
