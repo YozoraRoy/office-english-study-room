@@ -33,5 +33,37 @@ ok('plan route', app.includes("go('plan')") || app.includes('planTasks'));
 ok('data nonempty', data.length > 100000);
 ok('favicon', existsSync(join(appDir, 'favicon.svg')));
 ok('custom domain canonical', idx.includes('rel="canonical" href="https://eng.vestential.com/"') && idx.includes('property="og:url" content="https://eng.vestential.com/"'));
+// 5 階段0：交易式匯入（驗證 version/data 型別、寫前快照、失敗還原）＋登入未開放提示
+ok('login not-open label', idx.includes('登入（尚未開放）'));
+{
+  const grab = name => {
+    const m = app.match(new RegExp('function ' + name + '\\([\\s\\S]*?\\n\\}'));
+    return m ? m[0] : '';
+  };
+  const keysSrc = (app.match(/const PROGRESS_KEYS = \[[^\]]*\];/) || [''])[0];
+  let validate, apply;
+  try {
+    ({ validate, apply } = new Function(keysSrc + grab('validateProgressPayload') + grab('applyProgressImport') +
+      ';return { validate: validateProgressPayload, apply: applyProgressImport };')());
+  } catch { validate = apply = null; }
+  ok('import helpers exist', typeof validate === 'function' && typeof apply === 'function');
+  if (validate && apply) {
+    const good = { app: 'office-english-study-room', version: 1, data: { srs: {} } };
+    ok('validate accepts v1', validate(good) === true);
+    ok('validate rejects wrong version', validate({ ...good, version: 2 }) === false);
+    ok('validate rejects array data', validate({ ...good, data: [] }) === false);
+    ok('validate rejects array payload', validate([]) === false);
+    const mk = failAt => {
+      const m = new Map([['srs', 'old'], ['scores', 'keep']]); let n = 0;
+      return { m, getItem: k => m.has(k) ? m.get(k) : null, removeItem: k => m.delete(k),
+        setItem: (k, v) => { if (++n === failAt) throw new Error('quota'); m.set(k, v); } };
+    };
+    const s1 = mk(-1);
+    ok('apply success replaces', apply(s1, [['srs', 'new']]) === true && s1.m.get('srs') === 'new' && !s1.m.has('scores'));
+    const s2 = mk(2); // 第2次寫入失敗（匯入寫入中途）
+    ok('apply failure restores snapshot', apply(s2, [['srs', 'new'], ['wrong', 'x']]) === false &&
+      s2.m.get('srs') === 'old' && s2.m.get('scores') === 'keep' && !s2.m.has('wrong'));
+  }
+}
 console.log(`tests: ${pass} pass, ${fail} fail`);
 process.exit(fail ? 1 : 0);

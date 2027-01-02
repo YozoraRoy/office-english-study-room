@@ -2292,28 +2292,51 @@ function exportProgress() {
   const payload = { app: 'office-english-study-room', version: 1, exportedAt: new Date().toISOString(), data };
   downloadFile('english-study-progress-' + localDateKey() + '.json', JSON.stringify(payload, null, 2), 'application/json');
 }
+function validateProgressPayload(payload) {
+  return !!payload && typeof payload === 'object' && !Array.isArray(payload)
+    && payload.app === 'office-english-study-room' && payload.version === 1
+    && !!payload.data && typeof payload.data === 'object' && !Array.isArray(payload.data);
+}
+function applyProgressImport(storage, entries) {
+  const snapshot = PROGRESS_KEYS.map(k => [k, storage.getItem(k)]);
+  try {
+    PROGRESS_KEYS.forEach(k => storage.removeItem(k));
+    entries.forEach(([k, v]) => storage.setItem(k, v));
+    return true;
+  } catch (e) {
+    try {
+      PROGRESS_KEYS.forEach(k => storage.removeItem(k));
+      snapshot.forEach(([k, v]) => { if (v !== null) storage.setItem(k, v); });
+    } catch (e2) { /* 還原也失敗時無可再做，交由呼叫端提示 */ }
+    return false;
+  }
+}
 function importProgressFile(input) {
   const file = input.files && input.files[0];
   if (!file) return;
   file.text().then(text => {
     let payload;
     try { payload = JSON.parse(text); } catch (e) { alert('匯入失敗：不是有效的 JSON 檔案，未覆寫任何進度。'); return; }
-    if (!payload || payload.app !== 'office-english-study-room' || !payload.data || typeof payload.data !== 'object') {
-      alert('匯入失敗：不是本站匯出的進度檔，未覆寫任何進度。'); return;
+    if (!validateProgressPayload(payload)) {
+      alert('匯入失敗：不是本站匯出的進度檔（或版本不符），未覆寫任何進度。'); return;
     }
-    const entries = Object.entries(payload.data).filter(([k]) => PROGRESS_KEYS.includes(k));
+    let entries;
+    try {
+      entries = Object.entries(payload.data).filter(([k]) => PROGRESS_KEYS.includes(k)).map(([k, v]) => {
+        const val = k === 'customSentences' && typeof sanitizeCustomSentences === 'function'
+          ? sanitizeCustomSentences(v)
+          : k === 'savedWords' && typeof sanitizeSavedWords === 'function'
+            ? sanitizeSavedWords(v)
+            : k === 'studyPlan' && typeof sanitizeStudyPlan === 'function' ? sanitizeStudyPlan(v)
+            : k === 'studyReminder' && typeof sanitizeStudyReminder === 'function' ? sanitizeStudyReminder(v) : v;
+        return [k, typeof val === 'string' ? val : JSON.stringify(val)];
+      });
+    } catch (e) { alert('匯入失敗：備份內容無法處理，未覆寫任何進度。'); return; }
     if (!entries.length) { alert('匯入失敗：備份檔沒有可匯入的進度項目，未覆寫任何進度。'); return; }
     if (!confirm('確定匯入？目前的學習進度將被這份備份取代（共 ' + entries.length + ' 項）。')) return;
-    PROGRESS_KEYS.forEach(k => localStorage.removeItem(k));
-    entries.forEach(([k, v]) => {
-      const val = k === 'customSentences' && typeof sanitizeCustomSentences === 'function'
-        ? sanitizeCustomSentences(v)
-        : k === 'savedWords' && typeof sanitizeSavedWords === 'function'
-          ? sanitizeSavedWords(v)
-          : k === 'studyPlan' && typeof sanitizeStudyPlan === 'function' ? sanitizeStudyPlan(v)
-          : k === 'studyReminder' && typeof sanitizeStudyReminder === 'function' ? sanitizeStudyReminder(v) : v;
-      localStorage.setItem(k, typeof val === 'string' ? val : JSON.stringify(val));
-    });
+    if (!applyProgressImport(localStorage, entries)) {
+      alert('匯入失敗：寫入時發生錯誤，已還原原有進度。'); return;
+    }
     alert('匯入完成，頁面將重新整理。');
     location.reload();
   }).catch(() => alert('匯入失敗：讀取檔案錯誤，未覆寫任何進度。'));
@@ -2681,7 +2704,7 @@ views.shadowing = renderShadowing;
 
 window.__studyTest = { normalizeDictation, dictationDiff, dictDiffHtml, computeStreak, csvCell, ankiCsv, localDateKey, parseCustomSentences, sanitizeCustomSentences, speechScore };
 /* ===== 階段 #23：生字本獨立頁 / 持久化修復 / 全選項發音翻譯 ===== */
-const APP_VERSION = 'v2026.12.24-43';
+const APP_VERSION = 'v2027.01.02-44';
 const SAVE_FAIL_MSG = '無法儲存到生字本：瀏覽器未開放本機儲存或空間已滿（例如無痕模式），請關閉無痕模式或清理空間後再試。';
 /* 補充詞彙表：只收本站題庫實際出現、詞庫/片語庫未命中的選項詞形。
    錯誤形式/錯誤搭配干擾項明確標示，不當正確單字教、不給加入生字本。 */
