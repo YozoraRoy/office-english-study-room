@@ -11,7 +11,7 @@ const shellHost = document.getElementById('vue-shell');
 if (shellHost) createApp(AppShell).use(pinia).mount(shellHost);
 
 let pageApp: App | null = null;
-async function renderVuePage(path: '/guides' | '/roots' | '/grammar' | '/scores' | '/vocab' | '/phrases') {
+async function renderVuePage(path: '/guides' | '/roots' | '/grammar' | '/scores' | '/vocab' | '/phrases' | '/wrong' | '/wordbook' | '/plan') {
   const main = document.getElementById('main');
   if (!main) return;
   if (pageApp) { pageApp.unmount(); pageApp = null; }
@@ -29,4 +29,7 @@ async function renderVuePage(path: '/guides' | '/roots' | '/grammar' | '/scores'
   renderScores: () => { void renderVuePage('/scores'); },
   renderVocab: () => { void renderVuePage('/vocab'); },
   renderPhrases: () => { void renderVuePage('/phrases'); },
+  renderWrong: () => { void renderVuePage('/wrong'); },
+  renderWordbook: () => { void renderVuePage('/wordbook'); },
+  renderPlan: () => { void renderVuePage('/plan'); },
 };

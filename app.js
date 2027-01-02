@@ -2069,7 +2069,7 @@ const views = {
   wrong: renderWrong, scores: renderScores, guides: renderGuides
 };
 /* 階段2：攻略/字根/文法/成績改 Vue 元件渲染（bundle 載入失敗時自動 fallback 舊渲染） */
-if (window.__vuePages) { views.guides = window.__vuePages.renderGuides; views.roots = window.__vuePages.renderRoots; views.grammar = window.__vuePages.renderGrammar; views.scores = window.__vuePages.renderScores; views.vocab = window.__vuePages.renderVocab; views.phrases = window.__vuePages.renderPhrases; }
+if (window.__vuePages) { views.guides = window.__vuePages.renderGuides; views.roots = window.__vuePages.renderRoots; views.grammar = window.__vuePages.renderGrammar; views.scores = window.__vuePages.renderScores; views.vocab = window.__vuePages.renderVocab; views.phrases = window.__vuePages.renderPhrases; views.wrong = window.__vuePages.renderWrong; }
 
 /* ===== 階段 #16：聽寫 / 學習統計 / 匯出匯入 / Anki（附加模組） ===== */
 function logActivity(type, n) {
@@ -2592,7 +2592,7 @@ views.shadowing = renderShadowing;
 
 window.__studyTest = { normalizeDictation, dictationDiff, dictDiffHtml, computeStreak, csvCell, ankiCsv, localDateKey, parseCustomSentences, sanitizeCustomSentences, speechScore };
 /* ===== 階段 #23：生字本獨立頁 / 持久化修復 / 全選項發音翻譯 ===== */
-const APP_VERSION = 'v2027.01.02-48';
+const APP_VERSION = 'v2027.01.02-49';
 const SAVE_FAIL_MSG = '無法儲存到生字本：瀏覽器未開放本機儲存或空間已滿（例如無痕模式），請關閉無痕模式或清理空間後再試。';
 /* 補充詞彙表：只收本站題庫實際出現、詞庫/片語庫未命中的選項詞形。
    錯誤形式/錯誤搭配干擾項明確標示，不當正確單字教、不給加入生字本。 */
@@ -2818,6 +2818,7 @@ function startWordbookSrs() {
   document.getElementById('srsArea').scrollIntoView({ behavior: 'smooth' });
 }
 views.wordbook = renderWordbook;
+if (window.__vuePages) views.wordbook = window.__vuePages.renderWordbook;
 
 
 /* ===== #26 分階段學習計畫（300–500／500–700／700–900）＋攻略＋提醒 =====
@@ -2908,7 +2909,7 @@ function togglePlanTask(id, checked) {
   if (checked) plan.taskDone[today][id] = 1; else delete plan.taskDone[today][id];
   if (id.startsWith('guide-')) { if (checked) plan.guideDone[id.slice(6)] = today; else delete plan.guideDone[id.slice(6)]; }
   saveStudyPlan(plan);
-  if (currentView === 'plan') renderPlan(); else if (currentView === 'home') views.home();
+  if (currentView === 'plan') views.plan(); else if (currentView === 'home') views.home();
 }
 function startGuidePractice(part) { go('test'); startTest('part', part, 0); }
 function goGuideStep(id) {
@@ -2995,7 +2996,7 @@ function renderScreening() {
     const stage = pct < 50 ? 'A' : pct < 80 ? 'B' : 'C';
     planDraft.stage = stage; planDraft.screening = { score:screening.correct, total:screening.qs.length, at:new Date().toISOString() };
     area.innerHTML = `<div class="explain"><b>快篩結果：${screening.correct}/${screening.qs.length}（${pct}%）</b>，建議從階段 ${stage}（${PLAN_STAGES[stage].band}）開始。你仍可手動改階段。</div>`;
-    screening = null; renderPlan(); return;
+    screening = null; views.plan(); return;
   }
   const q = screening.qs[screening.idx];
   area.innerHTML = `<p class="muted">快篩 ${screening.idx+1}/${screening.qs.length} · ${q.kind}</p>
@@ -3033,10 +3034,10 @@ function enableBrowserReminder() {
   Notification.requestPermission().then(p => {
     const r = studyReminder(); r.browser = p === 'granted'; r.enabled = true; saveStudyReminder(r);
     alert(p === 'granted' ? '瀏覽器通知已開啟。注意：關閉分頁後可能收不到，.ics 行事曆更可靠。' : '通知權限未開啟。可改用站內今日任務或 .ics 行事曆匯出。');
-    renderPlan();
+    views.plan();
   });
 }
-function setReminder(patch) { saveStudyReminder({ ...studyReminder(), ...patch }); renderPlan(); }
+function setReminder(patch) { saveStudyReminder({ ...studyReminder(), ...patch }); views.plan(); }
 function pauseReminder(days) {
   const d = new Date(); d.setDate(d.getDate() + days);
   setReminder({ pausedUntil: localDateKey(d) });
@@ -3058,18 +3059,19 @@ function exportPlanIcs() {
   downloadFile('english-study-reminder.ics', ics, 'text/calendar;charset=utf-8');
 }
 /* ----- 計畫頁 ----- */
-function renderPlan() {
+function renderPlan(host) {
   const plan = studyPlan(), r = studyReminder();
+  const root = host || main;
   if (!plan) {
-    main.innerHTML = planExpectedHtml() + `<div class="card"><h2>選擇你的階段</h2>
+    root.innerHTML = planExpectedHtml() + `<div class="card"><h2>選擇你的階段</h2>
       <p class="muted">10 秒自評，或做 5 分鐘快篩（12 題：字彙／文法／聽力各 4）分流。&lt;50%→A、50–79%→B、≥80%→C，可手動改。</p>
       <div class="btn-row">${Object.values(PLAN_STAGES).map(s=>
-        `<button class="${planDraft.stage===s.id?'btn-primary':''}" onclick="planDraft.stage='${s.id}';renderPlan()">階段 ${s.id}：${s.band} ${s.name}</button>`).join('')}
+        `<button class="${planDraft.stage===s.id?'btn-primary':''}" onclick="planDraft.stage='${s.id}';views.plan()">階段 ${s.id}：${s.band} ${s.name}</button>`).join('')}
         <button onclick="startScreening()">▶ 5 分鐘快篩</button></div>
       <div id="screeningArea"></div>
       ${planDraft.screening ? `<p class="muted">快篩 ${planDraft.screening.score}/${planDraft.screening.total}，已建議階段 ${planDraft.stage}。</p>` : ''}
       <h3 style="margin-top:16px">每日時間與學習日</h3>
-      <div class="btn-row">${[30,60].map(m=>`<button class="${planDraft.minutes===m?'btn-primary':''}" onclick="planDraft.minutes=${m};renderPlan()">每日 ${m} 分鐘</button>`).join('')}</div>
+      <div class="btn-row">${[30,60].map(m=>`<button class="${planDraft.minutes===m?'btn-primary':''}" onclick="planDraft.minutes=${m};views.plan()">每日 ${m} 分鐘</button>`).join('')}</div>
       <p>${[1,2,3,4,5,6,0].map(d=>`<label class="plan-day"><input type="checkbox" ${planDraft.days.includes(d)?'checked':''} onchange="togglePlanDay(${d},this.checked)"> 週${PLAN_DAY_LABELS[d]}</label>`).join(' ')}</p>
       <p><label>目標日期（選填） <input type="date" value="${esc(planDraft.targetDate)}" onchange="planDraft.targetDate=this.value"></label></p>
       <h3>週計畫預覽（階段 ${planDraft.stage}）</h3>
@@ -3083,7 +3085,7 @@ function renderPlan() {
   const overdue = (() => { const d=new Date(); d.setDate(d.getDate()-1); const k=localDateKey(d);
     const t=planTodayTasks(plan,k), done=planTaskDoneMap(plan,k);
     return t.length && t.some(x=>!done[x.id]) ? k : ''; })();
-  main.innerHTML = `<div class="card"><h2>今日任務</h2>
+  root.innerHTML = `<div class="card"><h2>今日任務</h2>
       ${overdue ? `<p class="muted">昨天（${overdue}）還有任務未完成，不用補打卡，今天照常進行即可。</p>` : ''}
       ${planTodayHtml(plan)}</div>
     <div class="card"><h2>週檢核與出口門檻</h2>
@@ -3118,20 +3120,21 @@ function renderPlan() {
 function togglePlanDay(d, checked) {
   planDraft.days = checked ? [...new Set([...planDraft.days, d])] : planDraft.days.filter(x=>x!==d);
   if (!planDraft.days.length) planDraft.days = [d];
-  renderPlan();
+  views.plan();
 }
 function agreePlan() {
   saveStudyPlan({ stage:planDraft.stage, minutes:planDraft.minutes, days:planDraft.days,
     targetDate:planDraft.targetDate, startDate:localDateKey(), agreedAt:new Date().toISOString(),
     guideDone:{}, taskDone:{}, screening:planDraft.screening });
   saveStudyReminder({ ...studyReminder(), enabled:true });
-  renderPlan();
+  views.plan();
 }
-function changePlanStage(stage) { const p=studyPlan(); if(!p)return; p.stage=stage; p.startDate=localDateKey(); saveStudyPlan(p); renderPlan(); }
-function changePlanMinutes(m) { const p=studyPlan(); if(!p)return; p.minutes=m; saveStudyPlan(p); renderPlan(); }
+function changePlanStage(stage) { const p=studyPlan(); if(!p)return; p.stage=stage; p.startDate=localDateKey(); saveStudyPlan(p); views.plan(); }
+function changePlanMinutes(m) { const p=studyPlan(); if(!p)return; p.minutes=m; saveStudyPlan(p); views.plan(); }
 function resetPlan() { if (!confirm('確定重設計畫？今日任務與攻略完成紀錄會清除，學習進度不受影響。')) return;
-  localStorage.removeItem('studyPlan'); planDraft={stage:'A',minutes:30,days:[1,2,3,4,5],targetDate:'',screening:null}; renderPlan(); }
+  localStorage.removeItem('studyPlan'); planDraft={stage:'A',minutes:30,days:[1,2,3,4,5],targetDate:'',screening:null}; views.plan(); }
 views.plan = renderPlan;
+if (window.__vuePages) views.plan = window.__vuePages.renderPlan;
 (function addPlanNav() {
   const panel = document.getElementById('navPanelLearn'); if (!panel || panel.querySelector('[data-view="plan"]')) return;
   const b=document.createElement('button'); b.type='button'; b.dataset.view='plan'; b.textContent='學習計畫';

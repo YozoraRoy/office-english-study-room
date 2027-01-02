@@ -99,3 +99,19 @@ test('vue vocab/phrases pages and srs start', async ({ page }) => {
   await page.getByRole('button',{name:/開始複習（今日到期/}).click();
   await expect(page.locator('#srsArea')).not.toBeEmpty();
 });
+
+test('vue wrong/wordbook/plan pages', async ({ page }) => {
+  await page.goto('/');
+  await page.evaluate(() => {
+    localStorage.setItem('wrong', JSON.stringify([{ part: 5, date: '2027-01-02', question: 'She ___ to work by bus.', options: ['go', 'goes', 'going', 'gone'], answer: 1, your: 0, explanation: '主詞第三人稱單數用 goes。' }]));
+    localStorage.setItem('savedWords', JSON.stringify([{ word: 'adapt', zh: '適應', example: 'New employees adapt quickly.' }]));
+  });
+  await page.goto('/#wrong');
+  await expect(page.locator('[data-vue-page="wrong"]')).toContainText('錯題本（1 題）');
+  await page.getByRole('button', { name: /已掌握/ }).click();
+  await expect(page.locator('[data-vue-page="wrong"]')).toContainText('錯題本（0 題）');
+  await page.goto('/#wordbook');
+  await expect(page.locator('[data-vue-page="wordbook"]')).toContainText('adapt');
+  await page.goto('/#plan');
+  await expect(page.locator('[data-vue-page="plan"]')).toContainText('選擇你的階段');
+});
