@@ -1,6 +1,7 @@
 import { createApp, h, type App } from 'vue';
 import { createPinia } from 'pinia';
 import { RouterView } from 'vue-router';
+import './assets/main.css';
 import AppShell from './components/AppShell.vue';
 import { createPageRouter } from './router';
 

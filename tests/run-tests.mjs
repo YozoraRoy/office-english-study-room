@@ -24,8 +24,8 @@ ok('cache query', idx.includes('app.js?v=' + q) && idx.includes('style.css?v=' +
 // 3 首頁版面守衛（跑版回歸）：任務列不得用固定 basis 擠壓換行、hero 兩欄等寬
 ok('plan-tasks label flexible', /\.plan-tasks label\{flex:1 1 0;min-width:0/.test(css));
 ok('plan-tasks nowrap desktop', /\.plan-tasks li\{[^}]*flex-wrap:nowrap/.test(css));
-ok('home dedup', css.includes('.home-hero-left{display:flex;flex-direction:column;align-items:center;text-align:center') && app.includes('id="homeToday"') && !app.includes('home-expect') && !app.includes('homeStrip') && idx.includes('vue-shell') && read('src/components/AppShell.vue').includes('streakPill'));
-ok('home steps short text', app.includes('自評或快篩分流') && !app.includes('看正確率，不看日曆'));
+ok('home dedup', app.includes('id="homeToday"') && !app.includes('home-expect') && !app.includes('homeStrip') && idx.includes('vue-shell') && read('src/components/AppShell.vue').includes('streakPill'));
+ok('home steps short text', !app.includes('看正確率，不看日曆'));
 // 4 內容守衛
 ok('no star placeholder', !app.includes('⭐'));
 ok('wordbook route', app.includes('wordbook'));
@@ -78,7 +78,26 @@ ok('vue wrong/wordbook/plan pages exist', existsSync(join(appDir,'src/pages/Wron
 ok('vue wrong/wordbook/plan wired with fallback', app.includes('renderWrong') && app.includes('function renderWrong()') && app.includes('function renderWordbook()') && app.includes('function renderPlan(host)'));
 ok('vue engine pages exist', ['Test','Dictation','Shadowing','Game','FastTrack','Swiper','Stats'].every(n => existsSync(join(appDir,'src/pages/'+n+'Page.vue'))));
 ok('vue engine pages wired with fallback', app.includes('function renderTestSetup(host)') && app.includes('function renderDictation(host)') && app.includes('function renderShadowing(host)'));
-ok('stage3 dashboard/nav/seo', existsSync(join(appDir,'src/pages/HomePage.vue')) && read('src/stores/app.ts').includes('navPanelReview') && idx.includes('name="description"'));
+ok('stage3 dashboard/nav/seo', existsSync(join(appDir,'src/pages/HomePage.vue')) && idx.includes('name="description"'));
 ok('scene scan fix adapt/cancel/laptop', app.includes('remoteWork:adapt') && app.includes('cancelX:cancel') && app.includes('laptop:laptop') && app.includes('remoteWork:['));
+
+// 7 改版 D：Tailwind v4 + shadcn-vue + Lucide、白底藍主色、淺色預設、相容紅線
+{
+  const pkg = JSON.parse(read('package.json'));
+  const deps = { ...pkg.dependencies, ...pkg.devDependencies };
+  ok('tailwind v4 deps', /^\^4\./.test(deps.tailwindcss || '') && !!deps['@tailwindcss/vite'] && !!deps['@lucide/vue']);
+  ok('shadcn-vue ui source in repo', ['button','card','badge','progress'].every(n =>
+    existsSync(join(appDir,'src/components/ui/'+n+'/'+n[0].toUpperCase()+n.slice(1)+'.vue'))));
+  ok('tailwind css linked before legacy', idx.indexOf('tailwind.css') > -1 && idx.indexOf('tailwind.css') < idx.indexOf('style.css'));
+  const home = read('src/pages/HomePage.vue'), shell = read('src/components/AppShell.vue');
+  ok('D hero copy', home.includes('每天 15 分鐘') && home.includes('零碎時間') && home.includes('開始今日任務') && home.includes('先看功能'));
+  ok('D six feature cards', ['單字間隔複習','模擬試題練習','錯題本與生字本','聽寫與跟讀','文法與解題攻略','分階段學習計畫','一站完成每天的練習','今天的 15 分鐘，現在開始'].every(t => home.includes(t)));
+  ok('D top nav', ['功能','單字','練習','計畫'].every(t => read('src/stores/app.ts').includes(t)) && shell.includes('開始學習') && shell.includes('@lucide/vue'));
+  ok('D light default', app.includes("saved || 'light'") && !app.includes("prefers-color-scheme: dark"));
+  ok('D blue primary white bg', css.includes('--primary:#2563eb') && /--bg:#ffffff|--bg:#fbfcfe/.test(css));
+  const keys = (read('logic.js').match(/const PROGRESS_KEYS = \[([^\]]*)\]/) || [])[1].split(',').length;
+  ok('progress keys still 21', keys === 21);
+  ok('no emoji in shell/home', !/[\u{1F000}-\u{1FAFF}]/u.test(shell + home));
+}
 console.log(`tests: ${pass} pass, ${fail} fail`);
 process.exit(fail ? 1 : 0);

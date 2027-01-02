@@ -126,12 +126,17 @@ test('vue test/dictation/shadowing/game/fasttrack/swiper/stats pages', async ({ 
   await expect(page.locator('#dictArea')).not.toBeEmpty();
 });
 
-test('stage3 dashboard and six-category nav', async ({ page }) => {
+test('redesign D home and top nav', async ({ page }) => {
   await page.goto('/');
-  await expect(page.locator('[data-vue-page="home"]')).toContainText('建議今天先做');
-  await expect(page.locator('[data-vue-page="home"]')).toContainText('開始練習');
-  for (const label of ['首頁','學習','練習','複習','分析','計畫'])
+  const home = page.locator('[data-vue-page="home"]');
+  await expect(home).toContainText('上班族的英文');
+  await expect(home).toContainText('零碎時間');
+  await expect(home).toContainText('一站完成每天的練習');
+  await expect(home).toContainText('今天的 15 分鐘，現在開始');
+  await expect(home).toContainText('996');
+  for (const label of ['功能','單字','練習','計畫'])
     await expect(page.locator('#nav').getByRole('button', { name: new RegExp(label) }).first()).toBeVisible();
   await expect(page.locator('#nav button[data-view="wordbook"]')).toHaveCount(1);
   await expect(page.locator('#nav button[data-view="plan"]')).toHaveCount(1);
+  await expect(page.locator('.topbar')).toContainText('開始學習');
 });
